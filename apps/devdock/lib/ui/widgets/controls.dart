@@ -82,7 +82,9 @@ class AppTextField extends StatelessWidget {
     this.enabled = true,
     this.obscure = false,
     this.mono = false,
+    this.autofocus = false,
     this.onChanged,
+    this.onSubmitted,
     super.key,
   });
 
@@ -94,7 +96,9 @@ class AppTextField extends StatelessWidget {
   final bool enabled;
   final bool obscure;
   final bool mono;
+  final bool autofocus;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -109,7 +113,9 @@ class AppTextField extends StatelessWidget {
           obscureText: obscure,
           autocorrect: !obscure && !mono,
           enableSuggestions: !obscure && !mono,
+          autofocus: autofocus,
           onChanged: onChanged,
+          onSubmitted: onSubmitted,
           style: context.text.bodyMedium?.copyWith(
             fontFamily: mono ? AppFonts.mono : null,
             color: enabled ? null : context.colors.secondary,

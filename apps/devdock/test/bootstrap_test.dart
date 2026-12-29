@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:devdock/app/app_environment.dart';
 import 'package:devdock/app/bootstrap.dart';
 import 'package:devdock/app/demo_environment.dart';
 import 'package:devdock/app/providers.dart';
+import 'package:devdock/features/workspaces/application/workspaces_controller.dart';
 import 'package:devdock/features/errors/presentation/error_screens.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,9 +13,7 @@ import 'helpers.dart';
 
 void main() {
   testWidgets('live starts at setup because nothing is saved', (tester) async {
-    await tester.pumpWidget(
-      const BootstrapGate(createEnvironment: AppEnvironment.live),
-    );
+    await tester.pumpWidget(const BootstrapGate(createEnvironment: emptyLive));
     await tester.pumpAndSettle();
 
     expect(find.text('Set up DevDock'), findsOneWidget);
@@ -37,7 +35,7 @@ void main() {
   });
 
   testWidgets('Try demo and Exit demo use separate scopes', (tester) async {
-    await pumpHost(tester, environment: const AppEnvironment.live());
+    await pumpHost(tester, environment: await emptyLive());
     final live = containerOf(tester);
     expect(live.read(workspacesProvider), isEmpty);
 
@@ -58,7 +56,7 @@ void main() {
     tester,
   ) async {
     var attempts = 0;
-    AppEnvironment create() {
+    Future<AppEnvironment> create() async {
       attempts++;
       if (attempts == 1) throw StateError('FAKE_SENTINEL');
       return createDemoEnvironment();
@@ -94,20 +92,10 @@ void main() {
     expect(find.textContaining('FAKE_SENTINEL'), findsNothing);
   });
 
-  test('demo workspaces and clock match fixtures/demo.json', () {
-    final fixture = jsonDecode(
-      File('../../fixtures/demo.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
-    final others = fixture['otherWorkspaces'] as Map<String, dynamic>;
-    final demo = createDemoEnvironment();
-
-    expect(demo.workspaces.map((w) => w.name), [
-      fixture['workspace'],
-      ...others.keys,
-    ]);
+  test('the bundled demo data is the reference fixture', () {
     expect(
-      demo.clock.now(),
-      DateTime.parse(fixture['clock'] as String).toUtc(),
+      File('assets/demo.json').readAsStringSync(),
+      File('../../fixtures/demo.json').readAsStringSync(),
     );
   });
 }

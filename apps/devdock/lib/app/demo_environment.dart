@@ -1,15 +1,22 @@
 import 'package:devdock/app/app_environment.dart';
-import 'package:devdock/features/workspaces/domain/workspace.dart';
+import 'package:devdock/features/backup/application/backup_files.dart';
+import 'package:devdock/features/lock/domain/device_auth.dart';
 import 'package:devdock_core/devdock_core.dart';
+import 'package:devdock_storage/devdock_storage.dart';
+import 'package:flutter/services.dart';
 
-/// Names and clock mirror `fixtures/demo.json`; a test keeps them in sync.
-AppEnvironment createDemoEnvironment() => AppEnvironment(
-  mode: AppMode.demo,
-  clock: FixedClock(DateTime.utc(2026, 12, 30, 3, 25)),
-  workspaces: const [
-    Workspace(id: WorkspaceId('demo-ws-1'), name: 'AR Projects'),
-    Workspace(id: WorkspaceId('demo-ws-2'), name: 'Personal'),
-    Workspace(id: WorkspaceId('demo-ws-3'), name: 'Client'),
-    Workspace(id: WorkspaceId('demo-ws-4'), name: 'Playground'),
-  ],
-);
+/// Everything lives in memory: no files, no keychain, no device unlock.
+/// `assets/demo.json` is a copy of `fixtures/demo.json`; a test compares them.
+Future<AppEnvironment> createDemoEnvironment() async {
+  final fixture = await rootBundle.loadString('assets/demo.json', cache: false);
+  final database = AppDatabase.memory();
+  await seedDemo(database, fixture);
+  return AppEnvironment.load(
+    mode: AppMode.demo,
+    clock: FixedClock(demoTime(fixture)),
+    database: database,
+    vault: MemoryVault(),
+    deviceAuth: FakeDeviceAuth(),
+    backupFiles: MemoryBackupFiles(),
+  );
+}

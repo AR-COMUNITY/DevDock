@@ -1,4 +1,3 @@
-import 'package:devdock/app/app_environment.dart';
 import 'package:devdock/app/shell/app_section.dart';
 import 'package:devdock/app/shell/bottom_navigation.dart';
 import 'package:devdock/app/shell/nav_surface.dart';
@@ -192,8 +191,9 @@ void main() {
         setWindow(tester, size);
         for (final (environment, location) in [
           (null, '/w/demo-ws-1/services'),
+          (null, '/w/demo-ws-1/settings'),
           (null, '/nope'),
-          (const AppEnvironment.live(), '/start'),
+          (await emptyLive(), '/start'),
         ]) {
           await tester.pumpWidget(const SizedBox());
           await pumpHost(tester, environment: environment, location: location);

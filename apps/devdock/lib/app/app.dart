@@ -2,7 +2,10 @@ import 'package:devdock/app/app_environment.dart';
 import 'package:devdock/app/demo_environment.dart';
 import 'package:devdock/app/providers.dart';
 import 'package:devdock/app/router.dart';
+import 'package:devdock/features/lock/presentation/lock_guard.dart';
+import 'package:devdock/features/settings/application/settings_controller.dart';
 import 'package:devdock/ui/theme/app_theme.dart';
+import 'package:devdock_storage/devdock_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,11 +26,30 @@ class _DevDockHostState extends State<DevDockHost> {
   late String? _location = widget.initialLocation;
   int _generation = 0;
 
-  void _switchTo(AppEnvironment environment) => setState(() {
-    _environment = environment;
-    _location = startLocation;
-    _generation++;
-  });
+  bool _switching = false;
+
+  Future<void> _switchTo(Future<AppEnvironment> Function() load) async {
+    if (_switching) return;
+    _switching = true;
+    try {
+      final next = await load();
+      if (!mounted) return;
+      final previous = _environment;
+      setState(() {
+        _environment = next;
+        _location = startLocation;
+        _generation++;
+      });
+      if (previous.isDemo) {
+        // After the old scope is gone.
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => previous.database.close(),
+        );
+      }
+    } finally {
+      _switching = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,10 +63,10 @@ class _DevDockHostState extends State<DevDockHost> {
           DemoControls(
             enter: _environment.isDemo
                 ? null
-                : () => _switchTo(createDemoEnvironment()),
+                : () => _switchTo(createDemoEnvironment),
             // The demo entry point has no live app to return to.
             exit: _environment.isDemo && startedLive
-                ? () => _switchTo(widget.initial)
+                ? () => _switchTo(widget.initial.reload)
                 : null,
           ),
         ),
@@ -63,7 +85,14 @@ class _DevDockApp extends ConsumerWidget {
     debugShowCheckedModeBanner: false,
     theme: buildLightTheme(),
     darkTheme: buildDarkTheme(),
-    themeMode: ref.watch(themeModeProvider),
+    themeMode: switch (ref.watch(
+      settingsProvider.select((s) => s.appearance),
+    )) {
+      AppearanceMode.dark => ThemeMode.dark,
+      AppearanceMode.light => ThemeMode.light,
+      AppearanceMode.system => ThemeMode.system,
+    },
+    builder: (context, child) => LockGuard(child: child!),
     routerConfig: ref.watch(routerProvider),
   );
 }

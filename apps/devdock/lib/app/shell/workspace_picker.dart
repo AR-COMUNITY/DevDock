@@ -1,12 +1,13 @@
-import 'package:devdock/features/workspaces/domain/workspace.dart';
+import 'package:devdock/features/workspaces/presentation/create_workspace.dart';
 import 'package:devdock/ui/theme/tokens.dart';
 import 'package:devdock/ui/widgets/initials_avatar.dart';
 import 'package:devdock/ui/widgets/overlays.dart';
 import 'package:devdock/ui/widgets/tap_surface.dart';
+import 'package:devdock_core/devdock_core.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Resolves to the chosen workspace, or null when closed.
+/// Resolves to the chosen or new workspace, or null when closed.
 Future<Workspace?> showWorkspacePicker(
   BuildContext context, {
   required List<Workspace> workspaces,
@@ -25,9 +26,13 @@ Future<Workspace?> showWorkspacePicker(
         const Divider(),
       ],
       const SizedBox(height: AppSpacing.xxl),
-      // Needs local storage, added in phase 03.
       FilledButton.icon(
-        onPressed: null,
+        onPressed: () async {
+          final created = await showCreateWorkspace(context);
+          if (created != null && context.mounted) {
+            Navigator.pop(context, created);
+          }
+        },
         icon: const Icon(LucideIcons.plus),
         label: const Text('Create workspace'),
       ),

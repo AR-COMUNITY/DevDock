@@ -3,9 +3,54 @@ import 'package:devdock/app/app_environment.dart';
 import 'package:devdock/app/demo_environment.dart';
 import 'package:devdock/app/providers.dart';
 import 'package:devdock/app/shell/app_shell.dart';
+import 'package:devdock/features/backup/application/backup_files.dart';
+import 'package:devdock/features/lock/domain/device_auth.dart';
+import 'package:devdock_core/devdock_core.dart';
+import 'package:devdock_storage/devdock_storage.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// Looks like a token but is not one. It must never leave the vault.
+const sentinel = 'devdock_fake_sentinel_3f9a7c';
+
+/// A clock that only moves when told to.
+class ManualClock implements Clock {
+  DateTime time = DateTime.utc(2026, 12, 30, 3, 25);
+
+  @override
+  DateTime now() => time;
+}
+
+/// Live app on an in-memory database with fake system services.
+class FakeDevice {
+  FakeDevice() {
+    addTearDown(database.close);
+  }
+
+  final database = AppDatabase.memory();
+  final vault = MemoryVault();
+  final auth = FakeDeviceAuth();
+  final files = MemoryBackupFiles();
+  final clock = ManualClock();
+
+  late final workspaces = WorkspaceRepository(database, clock);
+  late final connections = ConnectionRepository(database, vault);
+  late final settings = DeviceSettingsRepository(database);
+
+  /// Like a fresh start of the app.
+  Future<AppEnvironment> start() => AppEnvironment.load(
+    mode: AppMode.live,
+    clock: clock,
+    idleClock: clock,
+    database: database,
+    vault: vault,
+    deviceAuth: auth,
+    backupFiles: files,
+  );
+}
+
+Future<AppEnvironment> emptyLive() => FakeDevice().start();
 
 void setWindow(WidgetTester tester, Size size) {
   tester.view.devicePixelRatio = 1;
@@ -18,11 +63,9 @@ Future<void> pumpHost(
   AppEnvironment? environment,
   String? location,
 }) async {
+  final initial = environment ?? await createDemoEnvironment();
   await tester.pumpWidget(
-    DevDockHost(
-      initial: environment ?? createDemoEnvironment(),
-      initialLocation: location,
-    ),
+    DevDockHost(initial: initial, initialLocation: location),
   );
   await tester.pumpAndSettle();
 }

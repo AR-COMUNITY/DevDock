@@ -206,6 +206,16 @@ ThemeData _build(AppColors colors, Brightness brightness) {
         side: BorderSide(color: colors.border),
       ),
     ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: colors.elevated,
+      contentTextStyle: text.bodyMedium,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        side: BorderSide(color: colors.border),
+      ),
+    ),
     tooltipTheme: TooltipThemeData(
       waitDuration: const Duration(milliseconds: 400),
       textStyle: text.bodySmall?.copyWith(color: colors.primary),

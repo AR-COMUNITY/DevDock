@@ -1,5 +1,5 @@
-import 'package:devdock/app/app_environment.dart';
 import 'package:devdock/app/bootstrap.dart';
+import 'package:devdock/app/live_environment.dart';
 
-/// Live entry point. Starts empty: there is no saved workspace yet.
-void main() => bootstrap(AppEnvironment.live);
+/// Live entry point. Starts empty until the first workspace is saved.
+void main() => bootstrap(createLiveEnvironment);

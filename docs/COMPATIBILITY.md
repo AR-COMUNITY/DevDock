@@ -52,14 +52,13 @@ Versi adalah hasil resolusi bersama pada Flutter 3.50.4. Tautan paket: `https://
 | lucide_icons_flutter | 4.0.5 | 01 | ✓ | ✓ | ✓ | ✓ | Diuji |
 | flutter_svg | 2.6.0 | 02 | ✓ | ✓ | ✓ | ✓ | Resolusi saja |
 | fl_chart | 1.3.2 | 05 | ✓ | ✓ | ✓ | ✓ | Diuji |
-| drift, drift_dev | 2.36.0 | 03 | ✓ | ✓ | ✓ | ✓ | Diuji di memori |
-| drift_flutter | 0.3.1 | 03 | ✓ | ✓ | ✓ | ✓ | Resolusi saja |
+| drift, drift_dev | 2.36.0 | 03 | ✓ | ✓ | ✓ | ✓ | Diuji, termasuk migrasi berkas |
 | sqlite3 | 3.9.4 | 03 | ✓ | ✓ | ✓ | ✓ | Diuji |
 | build_runner | 2.17.2 | 03 | – | – | – | – | Diuji |
 | flutter_secure_storage | 11.2.0 | 03 | ✓ | ✓ | ✓ | ✓ | Runtime diuji di Linux saja |
-| flutter_secure_storage_linux_secret_service | 0.1.0 | 03 | – | – | ✓ | – | Diuji, **perlu audit** |
-| local_auth | 3.0.4 | 03 | ✓ | ✓ | ✗ | ✓ | Kompilasi saja |
-| path_provider, file_selector | 2.1.7, 1.1.0 | 03 | ✓ | ✓ | ✓ | ✓ | Resolusi saja |
+| flutter_secure_storage_linux_secret_service | 0.1.0 | 03 | – | – | ✓ | – | Diuji dan diaudit, lihat D06 |
+| local_auth | 3.0.4 | 03 | ✓ | ✓ | ✗ | ✓ | Kompilasi saja, belum dicoba di perangkat |
+| path_provider, file_selector | 2.1.7, 1.1.0 | 03 | ✓ | ✓ | ✓ | ✓ | path_provider diuji di Linux, dialog berkas belum dicoba |
 | dio | 5.12.0 | 04 | ✓ | ✓ | ✓ | ✓ | Kompilasi saja |
 | url_launcher | 6.3.3 | 04 | ✓ | ✓ | ✓ | ✓ | Resolusi saja |
 | app_links | 7.2.2 | 06+ | ✓ | ✓ | ✓ | ✓ | Kompilasi saja |
@@ -77,6 +76,7 @@ A Android, W Windows, L Linux, M macOS. Tanda ✓ berasal dari metadata pub.dev.
 | flutter_web_auth_2 6.1.0 | Build Linux gagal, meminta `webkit2gtk-4.0` |
 | flutter_appauth 13.3.0 | Tidak mendukung Windows dan Linux |
 | sqlite3_flutter_libs, sqlcipher_flutter_libs | EOL |
+| drift_flutter 0.3.1 | Tidak perlu. `openAppDatabase` membuka berkas sendiri agar bisa membuat salinan sebelum migrasi |
 | google_fonts 9.0.0 | Font harus lokal |
 | simple_icons 16.23.0 | Lisensi paket tidak terdeteksi pub.dev |
 
@@ -87,9 +87,11 @@ A Android, W Windows, L Linux, M macOS. Tanda ✓ berasal dari metadata pub.dev.
 - Pengelolaan jendela desktop untuk fase 18.
 
 ## Catatan konfigurasi
-- `local_auth` di Android membutuhkan `FlutterFragmentActivity`, izin `USE_BIOMETRIC` dan tema AppCompat menurut [dokumentasinya](https://pub.dev/packages/local_auth_android). Terapkan di fase 03.
+- Android memakai `FlutterFragmentActivity`, izin `USE_BIOMETRIC` dan tema AppCompat, sesuai [dokumentasi local_auth](https://pub.dev/packages/local_auth_android).
+- `file_selector` tidak bisa menyimpan berkas di Android. `MainActivity.kt` memakai dialog sistem lewat `ACTION_CREATE_DOCUMENT`, tanpa izin penyimpanan.
+- Build Windows membutuhkan komponen C++ ATL menurut [dokumentasi flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage).
 - Build Linux default yang memakai `flutter_secure_storage_linux` membutuhkan `libsecret-1-dev`. Implementasi pilihan D06 tidak membutuhkannya.
-- Entitlement jaringan dan Keychain macOS harus diperiksa di host macOS.
+- macOS punya entitlement baca tulis berkas pilihan pengguna untuk backup. Keychain dan entitlement jaringan belum diuji di host macOS.
 
 ## Font
 Sumber: [npm `geist` 1.10.0](https://www.npmjs.com/package/geist), lisensi OFL-1.1. Integritas tarball cocok dengan registry:

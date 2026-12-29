@@ -11,7 +11,7 @@ Penanda: **F** = fakta dari dokumentasi resmi atau uji di sini, **A** = asumsi y
 | D03 | Import `package:material_ui/material_ui.dart` | Ditetapkan | F [material_ui](https://pub.dev/packages/material_ui), template Flutter 3.50 memakainya |
 | D04 | Riverpod, GoRouter, Dio | Ditetapkan | F kompilasi dan resolusi lulus |
 | D05 | Drift + `sqlite3` 3.x, tanpa `sqlite3_flutter_libs` | Ditetapkan | F paket lama berstatus [EOL](https://pub.dev/packages/sqlite3_flutter_libs), uji FK dan unique lulus |
-| D06 | `flutter_secure_storage`, implementasi Secret Service pure-Dart di Linux | Ditetapkan, audit ulang di fase 03 | F uji di sini, lihat bawah |
+| D06 | `flutter_secure_storage`, implementasi Secret Service pure-Dart di Linux | Ditetapkan, diaudit di fase 03 | F uji di sini, lihat bawah |
 | D07 | Tidak memakai `flutter_web_auth_2` | Ditetapkan | F build Linux gagal, lihat bawah |
 | D08 | Token terbatas buatan pengguna sebagai jalur auth pertama untuk empat provider inti | Ditetapkan | F [matriks provider](providers/) |
 | D09 | Geist dan Geist Mono dibundel dari paket npm resmi `geist` 1.10.0 | Ditetapkan, dipakai sejak fase 02 | F [OFL-1.1](https://github.com/vercel/geist-font), checksum di COMPATIBILITY |
@@ -22,7 +22,11 @@ Penanda: **F** = fakta dari dokumentasi resmi atau uji di sini, **A** = asumsi y
 | D14 | Tab mobile Overview, Deployments, Activity untuk semua project | Ditetapkan | Disetujui pemilik 2026-12-30 |
 | D15 | Demo dan live memakai entry point serta `ProviderScope` terpisah | Ditetapkan | F diuji di fase 01 |
 | D16 | Logo GitHub, Vercel dan Supabase dipakai utuh, Cloudflare memakai ikon awan netral | Ditetapkan | F aturan merek tiap provider |
-| D17 | Warna light mode ditentukan sendiri karena tokens.json hanya memuat dark | Usulan, tinjau di fase 03 atau 05 | F kontras diuji |
+| D17 | Warna light mode ditentukan sendiri karena tokens.json hanya memuat dark | Usulan, menunggu persetujuan pemilik | F kontras diuji, bisa dicoba di Settings |
+| D18 | Tanpa kunci aplikasi di Linux | Ditetapkan | F `local_auth` tidak mendukung Linux |
+| D19 | Vault gagal mengunci data live | Ditetapkan | F diuji di Linux |
+| D20 | Restore menambah, tidak menimpa | Ditetapkan | F diuji |
+| D21 | Pengaturan perangkat tidak ikut backup | Ditetapkan | F diuji |
 
 ## Penjelasan
 ### D01–D02 Versi dan dependency
@@ -45,11 +49,17 @@ Sejak 3.50 proyek baru memakai `material_ui`. Import lama `package:flutter/mater
 | `flutter_secure_storage_linux_secret_service` 0.1.0 | Exception Dart yang bisa ditangkap, exit 0 | Tulis, baca, hapus lulus |
 
 - SECURITY.md meminta fail closed. Implementasi default tidak memungkinkannya, karena proses mati sebelum kode Dart berjalan.
-- Risiko pilihan ini: paket masih 0.1.0 dan pemakaiannya kecil. Vault dibungkus interface sendiri. Fase 03 mengaudit kodenya dan mengulang kedua uji.
+- Risiko pilihan ini: paket masih 0.1.0 dan pemakaiannya kecil. Vault dibungkus interface sendiri.
+- Audit fase 03 atas kode paket menemukan dua cacat. Keduanya ditangani di `OsVault`:
+  - Start yang gagal diingat selamanya, jadi mencoba lagi percuma. `OsVault` membuat instance baru setelah gagal.
+  - Semua rahasia disimpan dalam satu item yang ditulis ulang, jadi tulis paralel saling menimpa. `OsVault` menjalankan satu panggilan dalam satu waktu.
+- Rahasia lewat D-Bus sesi tanpa enkripsi tambahan (algoritma `plain`). Itu perilaku Secret Service yang umum, dan proses lain milik pengguna yang sama memang di luar model ancaman.
 - Fallback: implementasi default dengan pemeriksaan D-Bus sebelum plugin dipanggil.
 - Android: matikan auto backup, karena [dokumentasi paket](https://pub.dev/packages/flutter_secure_storage) memperingatkan kegagalan membuka kunci setelah restore.
 - Tidak pernah memakai fallback plaintext. Tanpa vault, koneksi baru ditolak dan mode demo tetap berjalan.
-- Kunci aplikasi memakai `local_auth` di Android, Windows dan macOS. Paket ini [tidak mendukung Linux](https://pub.dev/packages/local_auth), jadi tombol Biometric lock disembunyikan di sana. Bentuk pengganti untuk Linux diputuskan di fase 03.
+- Android: `resetOnError` dimatikan. Bawaannya menghapus semua rahasia setelah satu kali gagal baca.
+- macOS memakai Keychain biasa (`usesDataProtectionKeychain: false`), karena varian data protection butuh provisioning profile.
+- Kunci aplikasi memakai `local_auth` di Android, Windows dan macOS. Untuk Linux lihat D18.
 
 ### D07–D08 Autentikasi native
 - `flutter_web_auth_2` menarik `desktop_webview_window`, yang meminta `webkit2gtk-4.0`. Ubuntu 24.04 hanya menyediakan 4.1, sehingga CMake gagal.
@@ -79,7 +89,7 @@ Jalur OAuth berikutnya memakai browser sistem lewat `url_launcher`. Callback mem
 
 ### D15 Demo dan live
 - `lib/main.dart` membuka live, `lib/main_demo.dart` membuka demo. Berpindah lewat Try demo atau Exit demo membuat scope baru, jadi state tidak terbawa.
-- Nama workspace dan clock demo ditulis di Dart, karena fixture tidak masuk bundle. Sebuah tes memastikan isinya sama dengan `fixtures/demo.json`.
+- Sejak fase 03 demo diisi dari `assets/demo.json` ke database di memori. Berkas itu salinan `fixtures/demo.json`, dan sebuah tes membandingkan keduanya. Dokumen dan PNG tetap di luar bundle.
 - Setiap halaman harus punya minimal satu node fokus. Tanpa itu Tab terjebak di navigator bersarang dan sidebar tidak bisa dicapai.
 - Link tak dikenal ditangani rute penampung. `errorBuilder` saja membuat `go_router` 18.2.1 melempar error saat Back ditekan.
 
@@ -89,7 +99,24 @@ Jalur OAuth berikutnya memakai browser sistem lewat `url_launcher`. Callback mem
 
 ### D17 Light mode
 - `AppColors.light` memakai peran warna yang sama dengan dark. Teks utama dan sekunder minimal 4.5:1, penanda status minimal 3:1.
-- Dark tetap default. Pilihan tema muncul di Settings pada fase berikutnya.
+- Dark tetap default. Pilihan tema ada di Settings sejak fase 03.
+
+### D18 Kunci aplikasi di Linux
+- Biometric lock dan Auto-lock disembunyikan di Linux. Pengguna memakai kunci layar OS.
+- PIN buatan sendiri tidak dipilih. Metadata lokal tidak dienkripsi, jadi PIN hanya menutup tampilan dan memberi rasa aman yang keliru.
+
+### D19 Vault tidak tersedia
+- Bila ada koneksi tersimpan dan vault tidak menjawab saat start, aplikasi terkunci di `/unlock`. Pilihannya Retry, lanjut tanpa akses tersimpan setelah konfirmasi, atau demo.
+- Bila belum ada koneksi, aplikasi tetap terbuka dan keychain tidak disentuh.
+- Menyambung akun selalu menulis vault dahulu, baru metadata. Sisa rahasia tanpa pemilik dibersihkan saat start berikutnya.
+
+### D20 Backup
+- Format JSON `devdock-backup` versi 1 dengan SHA-256. Checksum menemukan kerusakan, bukan bukti siapa pembuatnya.
+- Setiap kolom yang diekspor ditulis satu per satu, jadi kolom baru tidak ikut sebelum ditinjau. `secretRef`, aktivitas, deployment, cache dan pengaturan perangkat tidak ikut.
+- Restore memeriksa seluruh berkas, meminta konfirmasi, lalu menulis dalam satu transaksi. Nama yang sudah dipakai diberi angka. Akun yang sudah dikenal dipakai bersama dan statusnya tidak berubah, akun lain kembali sebagai needs relink.
+
+### D21 Pengaturan perangkat
+Kunci, auto-lock, read-only, tema dan lipatan sidebar tersimpan di tabel `device_settings`. Tabel ini tidak diekspor, jadi berkas backup tidak bisa mematikan perlindungan.
 
 ## Batas akses
 - Agent dan CI: tanpa token, akun nyata, perubahan DNS, deploy atau publikasi. Hanya fake dan fixture.

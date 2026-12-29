@@ -1,27 +1,90 @@
-import 'package:devdock/features/workspaces/domain/workspace.dart';
+import 'package:devdock/features/backup/application/backup_files.dart';
+import 'package:devdock/features/lock/domain/device_auth.dart';
 import 'package:devdock_core/devdock_core.dart';
+import 'package:devdock_storage/devdock_storage.dart';
 
 enum AppMode { live, demo }
 
-/// Everything that differs between the live app and the demo.
+/// Everything that differs between the live app and the demo, plus the state
+/// that must be known before the first frame.
 ///
 /// Switching environments rebuilds the whole provider scope, so no state is
 /// shared between live and demo.
 final class AppEnvironment {
-  const AppEnvironment({
+  const AppEnvironment._({
     required this.mode,
     required this.clock,
+    required this.idleClock,
+    required this.database,
+    required this.vault,
+    required this.deviceAuth,
+    required this.backupFiles,
     required this.workspaces,
+    required this.settings,
+    required this.vaultFailed,
   });
 
-  const AppEnvironment.live()
-    : mode = AppMode.live,
-      clock = const SystemClock(),
-      workspaces = const [];
+  /// Reads the saved state and makes the vault match the database.
+  static Future<AppEnvironment> load({
+    required AppMode mode,
+    required Clock clock,
+    required AppDatabase database,
+    required SecretVault vault,
+    required DeviceAuth deviceAuth,
+    required BackupFiles backupFiles,
+    Clock idleClock = const SystemClock(),
+  }) async {
+    await ActivityRepository(database, clock).prune();
+    final connections = ConnectionRepository(database, vault);
+    var vaultFailed = false;
+    if (await connections.mayHaveSecrets()) {
+      try {
+        await connections.reconcile();
+      } on VaultException {
+        vaultFailed = await connections.hasSecrets();
+      }
+    }
+    return AppEnvironment._(
+      mode: mode,
+      clock: clock,
+      idleClock: idleClock,
+      database: database,
+      vault: vault,
+      deviceAuth: deviceAuth,
+      backupFiles: backupFiles,
+      workspaces: await WorkspaceRepository(database, clock).all(),
+      settings: await DeviceSettingsRepository(database).load(),
+      vaultFailed: vaultFailed,
+    );
+  }
 
   final AppMode mode;
   final Clock clock;
+
+  /// Measures inactivity. Unlike [clock] it also runs in the demo.
+  final Clock idleClock;
+  final AppDatabase database;
+  final SecretVault vault;
+  final DeviceAuth deviceAuth;
+  final BackupFiles backupFiles;
+
+  /// State at load time. Providers keep the current values.
   final List<Workspace> workspaces;
+  final DeviceSettings settings;
+
+  /// Saved connections exist but their secrets cannot be read.
+  final bool vaultFailed;
 
   bool get isDemo => mode == AppMode.demo;
+
+  /// The same environment with its state read again.
+  Future<AppEnvironment> reload() => load(
+    mode: mode,
+    clock: clock,
+    idleClock: idleClock,
+    database: database,
+    vault: vault,
+    deviceAuth: deviceAuth,
+    backupFiles: backupFiles,
+  );
 }

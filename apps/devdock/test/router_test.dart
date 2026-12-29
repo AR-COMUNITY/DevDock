@@ -1,4 +1,3 @@
-import 'package:devdock/app/app_environment.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -59,7 +58,7 @@ void main() {
     testWidgets('empty install sends $location to setup', (tester) async {
       await pumpHost(
         tester,
-        environment: const AppEnvironment.live(),
+        environment: await emptyLive(),
         location: location,
       );
       expect(currentPath(tester), '/start');

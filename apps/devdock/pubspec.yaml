@@ -9,12 +9,19 @@ environment:
 
 dependencies:
   devdock_core:
+  devdock_storage:
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  flutter_secure_storage_linux_secret_service: ^0.1.0
+  flutter_secure_storage_platform_interface: ^2.1.1
   go_router: ^18.2.1
+  local_auth: ^3.0.4
   lucide_icons_flutter: ^4.0.5
   material_ui: ^1.14.0
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_lints: ^6.0.0
@@ -25,6 +32,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/demo.json
     - assets/fonts/OFL.txt
   fonts:
     - family: Geist

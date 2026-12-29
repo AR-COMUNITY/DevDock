@@ -1,4 +1,6 @@
 import 'package:devdock/ui/theme/tokens.dart';
+import 'package:devdock/ui/widgets/tap_surface.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Bottom sheet on compact windows, centered dialog on wider ones.
@@ -133,3 +135,48 @@ Future<bool> showConfirm(
   );
   return confirmed ?? false;
 }
+
+/// Lets the person pick one of [options]. Null when closed.
+Future<T?> showChoice<T extends Object>(
+  BuildContext context, {
+  required String title,
+  required T value,
+  required Map<T, String> options,
+}) => showAppOverlay<T>(
+  context,
+  title: title,
+  builder: (context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (index, MapEntry(:key, value: label))
+          in options.entries.indexed) ...[
+        if (index > 0) const Divider(),
+        MergeSemantics(
+          child: Semantics(
+            button: true,
+            inMutuallyExclusiveGroup: true,
+            checked: key == value,
+            child: TapSurface(
+              onTap: () => Navigator.pop(context, key),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(label, style: context.text.bodyLarge)),
+                    if (key == value) const Icon(LucideIcons.check),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ],
+  ),
+);
+
+/// Short result of an action, at the bottom of the screen.
+void showMessage(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(text)));

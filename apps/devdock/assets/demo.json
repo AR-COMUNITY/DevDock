@@ -1,0 +1,177 @@
+{
+  "clock": "2026-12-30T10:25:00+07:00",
+  "workspace": "AR Projects",
+  "otherWorkspaces": {
+    "Personal": [
+      "Notes",
+      "Home Server"
+    ],
+    "Client": [
+      "Luxe FT",
+      "Miko Store"
+    ],
+    "Playground": [
+      "Lab",
+      "Test API",
+      "Sandbox"
+    ]
+  },
+  "projects": [
+    {
+      "id": "aoyami",
+      "name": "Aoyami",
+      "domain": "aoyami.dev",
+      "icon": "A",
+      "color": "#C4B5FD",
+      "latestStatus": "Ready",
+      "repository": "aoyami/aoyami",
+      "provider": "Vercel",
+      "minutesAgo": 2,
+      "message": "Update landing and docs",
+      "branch": "main"
+    },
+    {
+      "id": "snapvolt",
+      "name": "SnapVolt",
+      "domain": "snapvolt.app",
+      "icon": "zap",
+      "color": "#FDE047",
+      "latestStatus": "Ready",
+      "repository": "arifzyn/snapvolt",
+      "provider": "Cloudflare",
+      "minutesAgo": 6,
+      "message": "Improve performance and cache",
+      "branch": "main"
+    },
+    {
+      "id": "ar-api",
+      "name": "AR API",
+      "domain": "api.arifzyn.my.id",
+      "icon": "code",
+      "color": "#B4B4B8",
+      "latestStatus": "Building",
+      "repository": "arifzyn/ar-api",
+      "provider": "GitHub",
+      "minutesAgo": 3,
+      "message": "Build Docker image and deploy",
+      "branch": "main"
+    },
+    {
+      "id": "youra",
+      "name": "Youra",
+      "domain": "youra.site",
+      "icon": "play",
+      "color": "#86EFAC",
+      "latestStatus": "Failed",
+      "repository": "arifzyn/youra",
+      "provider": "Vercel",
+      "minutesAgo": 11,
+      "message": "Fix deployment error on build",
+      "branch": "main"
+    },
+    {
+      "id": "subforge",
+      "name": "SubForge",
+      "domain": "subforge.dev",
+      "icon": "captions",
+      "color": "#7DD3FC",
+      "latestStatus": "Ready",
+      "repository": "subforge/subforge",
+      "provider": "Cloudflare",
+      "minutesAgo": 14,
+      "message": "Add subtitle export",
+      "branch": "main"
+    },
+    {
+      "id": "portfolio",
+      "name": "Portfolio",
+      "domain": "arifzyn.cv",
+      "icon": "AR",
+      "color": "#FFFFFF",
+      "latestStatus": "Ready",
+      "repository": "arifzyn/portfolio",
+      "provider": "Vercel",
+      "minutesAgo": 18,
+      "message": "Refresh projects and metadata",
+      "branch": "main"
+    }
+  ],
+  "environments": [
+    "Production",
+    "Preview",
+    "Staging",
+    "Development"
+  ],
+  "youra": {
+    "live": "2bd9e81",
+    "latest": "7fe91da",
+    "durationSeconds": 28,
+    "logs": [
+      "Starting production build",
+      "Installing dependencies",
+      "Building project",
+      "Error: API_URL is required",
+      "Exited with code 1"
+    ],
+    "history": [
+      [
+        "7fe91da",
+        "Failed",
+        11
+      ],
+      [
+        "2bd9e81",
+        "Ready",
+        60
+      ],
+      [
+        "9c4a2de",
+        "Ready",
+        360
+      ],
+      [
+        "f1d3c7a",
+        "Canceled",
+        1440
+      ]
+    ]
+  },
+  "aoyami": {
+    "live": "8ca21bf",
+    "durationSeconds": 42,
+    "resources": [
+      "Vercel",
+      "Cloudflare",
+      "Supabase",
+      "GitHub",
+      "VPS"
+    ],
+    "responseMs": 124,
+    "dns": [
+      [
+        "A",
+        "@",
+        "192.0.2.10",
+        true
+      ],
+      [
+        "CNAME",
+        "www",
+        "aoyami.dev",
+        true
+      ],
+      [
+        "A",
+        "api",
+        "192.0.2.20",
+        false
+      ],
+      [
+        "MX",
+        "@",
+        "mail.example.com",
+        false
+      ]
+    ]
+  }
+}

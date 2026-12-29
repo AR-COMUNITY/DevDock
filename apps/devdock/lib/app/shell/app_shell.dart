@@ -1,4 +1,3 @@
-import 'package:devdock/app/providers.dart';
 import 'package:devdock/app/router.dart';
 import 'package:devdock/app/shell/app_section.dart';
 import 'package:devdock/app/shell/bottom_navigation.dart';
@@ -7,8 +6,10 @@ import 'package:devdock/app/shell/shell_header.dart';
 import 'package:devdock/app/shell/side_navigation.dart';
 import 'package:devdock/app/shell/window_class.dart';
 import 'package:devdock/app/shell/workspace_picker.dart';
-import 'package:devdock/features/workspaces/domain/workspace.dart';
+import 'package:devdock/features/settings/application/settings_controller.dart';
+import 'package:devdock/features/workspaces/application/workspaces_controller.dart';
 import 'package:devdock/ui/theme/tokens.dart';
+import 'package:devdock_core/devdock_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -98,7 +99,9 @@ class AppShell extends ConsumerWidget {
               );
             }
             final expanded = window == WindowClass.expanded;
-            final collapsed = ref.watch(sidebarCollapsedProvider);
+            final collapsed = ref.watch(
+              settingsProvider.select((s) => s.sidebarCollapsed),
+            );
             return Scaffold(
               body: Row(
                 children: [
@@ -106,8 +109,10 @@ class AppShell extends ConsumerWidget {
                     compact: !expanded || collapsed,
                     onToggle: expanded
                         ? () => ref
-                              .read(sidebarCollapsedProvider.notifier)
-                              .set(!collapsed)
+                              .read(settingsProvider.notifier)
+                              .change(
+                                (s) => s.copyWith(sidebarCollapsed: !collapsed),
+                              )
                         : null,
                     workspaceName: workspace.name,
                     onSwitchWorkspace: switchWorkspace,
