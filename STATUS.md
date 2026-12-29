@@ -4,7 +4,7 @@ Paket awal berisi panduan. Ubah baris saat fase dikerjakan.
 
 | Fase | Judul | Status | Bukti |
 |---|---|---|---|
-| 00 | Discovery dan keputusan teknis | TODO | — |
+| 00 | Discovery dan keputusan teknis | PASS | [Laporan](reports/PHASE-00.md) • [Keputusan](docs/DECISIONS.md) • [Kompatibilitas](docs/COMPATIBILITY.md) • Windows, macOS dan perangkat Android belum diuji |
 | 01 | Fondasi Flutter | TODO | — |
 | 02 | Design system dan shell | TODO | — |
 | 03 | Data lokal dan vault | TODO | — |
