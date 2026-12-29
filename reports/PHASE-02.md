@@ -36,7 +36,7 @@ Tes menemukan dua bug yang sudah diperbaiki: target sentuh rail hanya 47 dp, dan
 | Lipat sidebar, Ctrl+K, Cmd+K, ganti workspace | Widget test | Lulus | – |
 | `flutter build apk --debug` arm64 | Linux | 0 | – |
 | `flutter build linux --debug`, live dan katalog | Linux | 0 | Katalog dibuka di Xvfb |
-| Windows dan macOS | CI | **Untested** saat laporan ditulis | – |
+| CI: check dan build debug apk, linux, windows, macos | GitHub Actions | Lulus | [Run 52635796553](https://github.com/AR-COMUNITY/DevDock/actions/runs/52635796553), commit `d3042e0`. Aplikasi belum dibuka di Windows dan macOS |
 
 ## Verifikasi visual dan provider
 - Tinjauan dan selisihnya ada di [PHASE-02-VISUAL.md](PHASE-02-VISUAL.md). Baseline golden belum dibuat.
