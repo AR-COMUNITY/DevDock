@@ -16,13 +16,13 @@ DevDock menggabungkan resource lintas provider di perangkat pengguna. Contoh alu
 | /start dan /unlock | Setup atau buka kunci sebelum memuat detail |
 | /w/:wid/home | Ringkasan, pinned, aktivitas |
 | /w/:wid/projects | q, status, provider, sort, view, archived |
-| /w/:wid/projects/:pid/e/:eid/:tab | overview, deployments, resources, domains, storage, databases, logs, analytics, environment, settings |
+| /w/:wid/projects/:pid/e/:eid/:tab | overview, deployments, activity, resources, domains, storage, databases, logs, analytics, environment, settings |
 | /w/:wid/projects/:pid/e/:eid/deployments/:did | Detail build berdasarkan ID, bukan urutan |
 | /w/:wid/services/:cid | Koneksi dan daftar resource |
 | /w/:wid/services/:cid/dns/:zone | Record dan editor |
 | /w/:wid/activity dan /settings | Timeline workspace dan preferensi lokal |
 | /w/:wid/tools/:tool | Terminal, SQL Editor, API Client dan tools tambahan |
-Gunakan ID lokal opaque. Validasi keanggotaan setiap rute, termasuk deep link dan setelah unlock. Tab tanpa kapabilitas disembunyikan. Jika izin hilang ketika tab terbuka, tampilkan alasan dan kembali ke Overview. Android Back menutup sheet sebelum pop detail. Desktop Escape menutup overlay dan mengembalikan fokus.
+Gunakan ID lokal opaque. Validasi keanggotaan setiap rute, termasuk deep link dan setelah unlock. Tab tanpa kapabilitas disembunyikan. Di mobile, detail setiap project menampilkan Overview, Deployments, Activity dalam urutan itu dan baris tab dapat digeser. Di desktop, susunan tab mengikuti PNG 04 dan 06, sedangkan aktivitas project tampil sebagai panel Recent activity di Overview. Jika izin hilang ketika tab terbuka, tampilkan alasan dan kembali ke Overview. Android Back menutup sheet sebelum pop detail. Desktop Escape menutup overlay dan mengembalikan fokus.
 
 ## Tahap rilis
 Demo visual setelah 05. Kandidat MVP internal setelah 09 dengan GitHub, Vercel, Cloudflare dan Supabase memakai data nyata sesuai izin teruji. Modul lanjutan 10–19 dapat dinonaktifkan per kapabilitas. Audit dan paket rilis publik ada di 20–21. Status teruji ditentukan per platform dan operasi. iOS dan web di luar target awal. Lisensi Apache-2.0 hanya usulan sampai pemilik menentukan lisensi.

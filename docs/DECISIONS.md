@@ -19,6 +19,7 @@ Penanda: **F** = fakta dari dokumentasi resmi atau uji di sini, **A** = asumsi y
 | D11 | `fl_chart` untuk grafik | Ditetapkan | F kompilasi dan render lulus |
 | D12 | `xterm` + `dartssh2` untuk fase 10 | Belum pasti | xterm rilis terakhir 2024-02-27 |
 | D13 | Package ID debug `io.github.arcomunity.devdock.debug` | Sementara | Belum disetujui pemilik |
+| D14 | Tab mobile Overview, Deployments, Activity untuk semua project | Ditetapkan | Disetujui pemilik 2026-12-30 |
 
 ## Penjelasan
 ### D01–D02 Versi dan dependency
@@ -68,6 +69,11 @@ Jalur OAuth berikutnya memakai browser sistem lewat `url_launcher`. Callback mem
 - Release memakai basis `io.github.arcomunity.devdock`, debug menambah `.debug` agar keduanya bisa terpasang berdampingan.
 - Tanda hubung pada nama organisasi dihapus karena tidak sah di Android. ID final harus dipilih pemilik sebelum rilis, karena tidak bisa diganti setelah terbit di Play Store.
 
+### D14 Tab detail project
+- Di mobile semua project memakai urutan Overview, Deployments, Activity. Baris tab dapat digeser bila tidak muat. Ini menambah Activity pada 03A dan Deployments pada 05B. Gaya visual tidak berubah.
+- Di desktop susunan tab mengikuti PNG 04 dan 06. Aktivitas tampil sebagai panel Recent activity di Overview.
+- Activity memakai `ActivityTimeline` dengan data yang disaring per project. Golden 03A dan 05B dinilai terhadap keputusan ini, bukan terhadap jumlah tab di PNG.
+
 ## Batas akses
 - Agent dan CI: tanpa token, akun nyata, perubahan DNS, deploy atau publikasi. Hanya fake dan fixture.
 - Aplikasi: semua koneksi mulai dari izin baca. Izin tulis diminta terpisah pada fase yang memerlukannya dan melewati ActionIntent.
@@ -97,7 +103,6 @@ Tidak menghambat fase 01.
 | Celah | Diselesaikan |
 |---|---|
 | Fixture belum memuat data grafik, daftar aktivitas, status resource, koneksi service dan domain tiap environment | Fase 05, deterministik |
-| Tab Activity ada di 05B tetapi tidak ada di daftar rute PRODUCT.md | Keputusan pemilik sebelum fase 05 |
 | Hash commit hanya ada untuk Aoyami dan Youra | Fase 05 |
 
 ## Urutan deliverable
@@ -116,5 +121,4 @@ Fase 01–05 tidak membutuhkan akun, token, OAuth client atau vault yang berfung
 |---|---|
 | Package ID final | Sebelum fase 21 |
 | Lisensi proyek, Apache-2.0 masih usulan | Sebelum rilis publik |
-| Tab Activity pada detail project | Sebelum fase 05 |
 | Pendaftaran GitHub App untuk device flow | Opsional, fase 06 |

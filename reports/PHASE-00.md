@@ -6,7 +6,7 @@ Semua pekerjaan fase selesai. Fondasi demo dapat dimulai tanpa akun. Windows, ma
 ## Perubahan dan keputusan
 | Path | Isi |
 |---|---|
-| `docs/DECISIONS.md` | 13 keputusan, batas akses, aturan saat PNG dan fixture berbeda, urutan deliverable |
+| `docs/DECISIONS.md` | 14 keputusan, batas akses, aturan saat PNG dan fixture berbeda, urutan deliverable |
 | `docs/COMPATIBILITY.md` | Versi yang dipin, dukungan OS, gap tiap host, paket dan checksum font |
 | `docs/providers/*.md` | Matriks GitHub, Vercel, Cloudflare dan Supabase |
 | `STATUS.md` | Baris fase 00 |
