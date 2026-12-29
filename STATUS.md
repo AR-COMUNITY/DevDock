@@ -1,0 +1,28 @@
+# Status implementasi
+
+Paket awal berisi panduan. Ubah baris saat fase dikerjakan.
+
+| Fase | Judul | Status | Bukti |
+|---|---|---|---|
+| 00 | Discovery dan keputusan teknis | TODO | — |
+| 01 | Fondasi Flutter | TODO | — |
+| 02 | Design system dan shell | TODO | — |
+| 03 | Data lokal dan vault | TODO | — |
+| 04 | Provider SDK dan transport | TODO | — |
+| 05 | Demo multi-project lengkap | TODO | — |
+| 06 | GitHub | TODO | — |
+| 07 | Vercel | TODO | — |
+| 08 | Cloudflare | TODO | — |
+| 09 | Supabase dan evaluasi MVP | TODO | — |
+| 10 | SSH dan SFTP | TODO | — |
+| 11 | Operasi server | TODO | — |
+| 12 | Database Explorer | TODO | — |
+| 13 | Object storage | TODO | — |
+| 14 | Developer toolbox | TODO | — |
+| 15 | Monitoring dan notifikasi | TODO | — |
+| 16 | Automation | TODO | — |
+| 17 | AI opsional BYOK | TODO | — |
+| 18 | Desktop dan aksesibilitas | TODO | — |
+| 19 | Custom provider dan komunitas | TODO | — |
+| 20 | Audit dan stabilisasi | TODO | — |
+| 21 | Release candidate | TODO | — |

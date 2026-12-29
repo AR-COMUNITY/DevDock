@@ -1,0 +1,11 @@
+Ekstrak ZIP, buka folder DevDock sebagai root di Claude Code, OpenCode atau Codex. Tempel teks di bawah ini.
+
+Baca AGENTS.md, README.md dan ROADMAP.md di root DevDock. Jalankan prompts/PHASE-00.md sampai selesai sesuai instruksinya. Buka referensi visual asli, jangan mengubah style dan jangan mulai fase 01 dulu. Tulis bukti di reports/PHASE-00.md dan STATUS.md. Gunakan bahasa Indonesia untuk laporan.
+
+Setelah itu buka ROADMAP.md, pilih fase berikutnya dan salin seluruh isi file prompt-nya. Jika agent sudah berada di repo, cukup kirim kalimat berikut dengan nomor yang sesuai.
+
+Baca AGENTS.md dan STATUS.md. Jalankan prompts/PHASE-01.md sepenuhnya di repo ini, validasi hasil dan perbarui laporan. Jangan lanjut ke fase lain.
+
+Jika sesi terputus, gunakan prompt pemulihan berikut.
+
+Baca STATUS.md, laporan terakhir, diff dan file aktual. Lanjutkan fase yang sedang berjalan dari bukti terakhir. Jangan mengulang scaffold, menghapus perubahan pengguna atau menganggap tes yang belum dijalankan sudah lulus. Perbarui laporan fase tersebut.
