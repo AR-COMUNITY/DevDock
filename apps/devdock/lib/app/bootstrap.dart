@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:devdock/app/app.dart';
 import 'package:devdock/app/app_environment.dart';
-import 'package:devdock/app/theme.dart';
+import 'package:devdock/ui/theme/app_theme.dart';
+import 'package:devdock/ui/theme/tokens.dart';
 import 'package:devdock/features/errors/presentation/error_screens.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef EnvironmentFactory = FutureOr<AppEnvironment> Function();
@@ -12,8 +14,17 @@ typedef EnvironmentFactory = FutureOr<AppEnvironment> Function();
 void bootstrap(EnvironmentFactory createEnvironment) {
   WidgetsFlutterBinding.ensureInitialized();
   installErrorHandlers();
+  registerFontLicense();
   runApp(BootstrapGate(createEnvironment: createEnvironment));
 }
+
+/// Geist is under the OFL, which asks for the license to ship with the font.
+void registerFontLicense() => LicenseRegistry.addLicense(() async* {
+  yield LicenseEntryWithLineBreaks(const [
+    'Geist',
+    'Geist Mono',
+  ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+});
 
 /// Keeps error details out of release output: they may hold remote data.
 void installErrorHandlers() {
@@ -59,7 +70,7 @@ class _BootstrapGateState extends State<BootstrapGate> {
     future: _environment,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const ColoredBox(color: ShellColors.background);
+        return ColoredBox(color: AppColors.dark.background);
       }
       if (snapshot.data case final environment? when !snapshot.hasError) {
         return DevDockHost(initial: environment);

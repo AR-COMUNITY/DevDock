@@ -1,4 +1,4 @@
-import 'package:devdock/app/theme.dart';
+import 'package:devdock/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Two stacked white diamonds followed by the product name.
@@ -15,13 +15,18 @@ class BrandMark extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CustomPaint(size: Size(32, 28), painter: _DiamondsPainter()),
+        CustomPaint(
+          size: const Size(32, 28),
+          painter: _DiamondsPainter(context.colors.primary),
+        ),
         if (showName) ...[
           const SizedBox(width: 12),
-          const Flexible(
+          Flexible(
             child: Text(
               'DevDock',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              style: context.text.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -31,12 +36,14 @@ class BrandMark extends StatelessWidget {
 }
 
 class _DiamondsPainter extends CustomPainter {
-  const _DiamondsPainter();
+  const _DiamondsPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = ShellColors.primary
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeJoin = StrokeJoin.round
@@ -62,5 +69,5 @@ class _DiamondsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DiamondsPainter oldDelegate) => false;
+  bool shouldRepaint(_DiamondsPainter old) => old.color != color;
 }

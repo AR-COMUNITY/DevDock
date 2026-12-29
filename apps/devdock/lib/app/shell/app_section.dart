@@ -1,5 +1,5 @@
-import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Top-level destinations of a workspace.
 ///
@@ -12,6 +12,7 @@ enum AppSection {
     title: 'Overview',
     subtitle: 'Your local-first developer infrastructure.',
     icon: LucideIcons.house,
+    selectedCompactIcon: Icons.home_rounded,
   ),
   projects(
     path: 'projects',
@@ -38,6 +39,7 @@ enum AppSection {
     label: 'Settings',
     subtitle: 'Manage your security, preferences, and data.',
     icon: LucideIcons.settings,
+    selectedCompactIcon: Icons.settings_rounded,
   ),
   terminal(
     path: 'tools/terminal',
@@ -52,7 +54,7 @@ enum AppSection {
   apiClient(
     path: 'tools/api-client',
     label: 'API Client',
-    icon: LucideIcons.workflow,
+    icon: LucideIcons.webhook,
   );
 
   const AppSection({
@@ -62,8 +64,10 @@ enum AppSection {
     String? title,
     this.subtitle,
     IconData? compactIcon,
+    IconData? selectedCompactIcon,
   }) : title = title ?? label,
-       compactIcon = compactIcon ?? icon;
+       compactIcon = compactIcon ?? icon,
+       selectedCompactIcon = selectedCompactIcon ?? compactIcon ?? icon;
 
   final String path;
   final String label;
@@ -71,6 +75,9 @@ enum AppSection {
   final String? subtitle;
   final IconData icon;
   final IconData compactIcon;
+
+  /// Filled for Home and Settings, as in the references.
+  final IconData selectedCompactIcon;
 
   /// Bottom bar order. The sidebar moves Settings to its own footer.
   static const primary = [home, projects, services, activity, settings];

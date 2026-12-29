@@ -26,3 +26,6 @@ Nomor versi paket ini mengikuti urutan di bawah. Gunakan satu prompt per sesi at
 | 19 | [Custom provider dan komunitas](prompts/PHASE-19.md) | 01 07 |
 | 20 | [Audit dan stabilisasi](prompts/PHASE-20.md) | 01 02 03 04 05 06 07 08 |
 | 21 | [Release candidate](prompts/PHASE-21.md) | 01 02 03 04 05 06 07 08 |
+
+## Perapian UI akhir
+Diminta pemilik pada 2026-12-30. Setelah fase-fase lain selesai, rapikan lagi UI: posisi, jarak dan keselarasan terhadap PNG, serta kenyamanan dilihat. Kerjakan sebelum release candidate di fase 21. Perbedaan yang sudah diketahui dicatat di laporan visual tiap fase, mulai dari [fase 02](reports/PHASE-02-VISUAL.md). Perubahan desain tetap perlu persetujuan pemilik.

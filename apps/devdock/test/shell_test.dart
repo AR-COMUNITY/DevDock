@@ -110,6 +110,70 @@ void main() {
     expect(currentPath(tester), '/w/demo-ws-1/projects');
   });
 
+  testWidgets('sidebar folds into the rail and back', (tester) async {
+    setWindow(tester, const Size(1440, 900));
+    await pumpHost(tester);
+    await tester.tap(find.byTooltip('Collapse sidebar'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(SideNavigation)).width, 72);
+    await tester.tap(find.byTooltip('Expand sidebar'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(SideNavigation)).width, 240);
+  });
+
+  testWidgets('Ctrl+K and Cmd+K open search and Enter goes there', (
+    tester,
+  ) async {
+    setWindow(tester, const Size(1440, 900));
+    await pumpHost(tester);
+    for (final (modifier, query, path) in [
+      (LogicalKeyboardKey.control, 'serv', 'services'),
+      (LogicalKeyboardKey.meta, 'sql', 'tools/sql-editor'),
+    ]) {
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pumpAndSettle();
+      expect(find.text('Go to'), findsOneWidget);
+      await tester.enterText(find.byType(EditableText), query);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), '/w/demo-ws-1/$path');
+    }
+  });
+
+  testWidgets('workspace switch keeps the section, back only closes', (
+    tester,
+  ) async {
+    setWindow(tester, const Size(390, 844));
+    await pumpHost(tester, location: '/w/demo-ws-1/projects');
+    await tester.tap(find.text('AR Projects'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Switch workspace'), findsNothing);
+    expect(currentPath(tester), '/w/demo-ws-1/projects');
+
+    await tester.tap(find.text('AR Projects'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Personal'));
+    await tester.pumpAndSettle();
+    expect(currentPath(tester), '/w/demo-ws-2/projects');
+    expect(find.text('Personal'), findsOneWidget);
+  });
+
+  testWidgets('shell meets tap target and label guidelines', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final size in const [Size(390, 844), Size(768, 1024)]) {
+      setWindow(tester, size);
+      await tester.pumpWidget(const SizedBox());
+      await pumpHost(tester, location: '/w/demo-ws-1/projects');
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    }
+    semantics.dispose();
+  });
+
   const sizes = [
     Size(360, 800),
     Size(390, 844),

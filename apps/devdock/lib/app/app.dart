@@ -2,7 +2,7 @@ import 'package:devdock/app/app_environment.dart';
 import 'package:devdock/app/demo_environment.dart';
 import 'package:devdock/app/providers.dart';
 import 'package:devdock/app/router.dart';
-import 'package:devdock/app/theme.dart';
+import 'package:devdock/ui/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,7 +61,9 @@ class _DevDockApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
     title: 'DevDock',
     debugShowCheckedModeBanner: false,
-    theme: buildDarkTheme(),
+    theme: buildLightTheme(),
+    darkTheme: buildDarkTheme(),
+    themeMode: ref.watch(themeModeProvider),
     routerConfig: ref.watch(routerProvider),
   );
 }

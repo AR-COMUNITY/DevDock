@@ -14,13 +14,15 @@ Penanda: **F** = fakta dari dokumentasi resmi atau uji di sini, **A** = asumsi y
 | D06 | `flutter_secure_storage`, implementasi Secret Service pure-Dart di Linux | Ditetapkan, audit ulang di fase 03 | F uji di sini, lihat bawah |
 | D07 | Tidak memakai `flutter_web_auth_2` | Ditetapkan | F build Linux gagal, lihat bawah |
 | D08 | Token terbatas buatan pengguna sebagai jalur auth pertama untuk empat provider inti | Ditetapkan | F [matriks provider](providers/) |
-| D09 | Geist dan Geist Mono dibundel dari paket npm resmi `geist` 1.10.0 | Ditetapkan untuk fase 02 | F [OFL-1.1](https://github.com/vercel/geist-font), checksum di COMPATIBILITY |
+| D09 | Geist dan Geist Mono dibundel dari paket npm resmi `geist` 1.10.0 | Ditetapkan, dipakai sejak fase 02 | F [OFL-1.1](https://github.com/vercel/geist-font), checksum di COMPATIBILITY |
 | D10 | Ikon `lucide_icons_flutter`, logo provider sebagai SVG terpisah | Ditetapkan, hak merek belum | F semua ikon acuan ada kecuali GitHub |
 | D11 | `fl_chart` untuk grafik | Ditetapkan | F kompilasi dan render lulus |
 | D12 | `xterm` + `dartssh2` untuk fase 10 | Belum pasti | xterm rilis terakhir 2024-02-27 |
 | D13 | Package ID debug `io.github.arcomunity.devdock.debug` | Sementara | Belum disetujui pemilik |
 | D14 | Tab mobile Overview, Deployments, Activity untuk semua project | Ditetapkan | Disetujui pemilik 2026-12-30 |
 | D15 | Demo dan live memakai entry point serta `ProviderScope` terpisah | Ditetapkan | F diuji di fase 01 |
+| D16 | Logo GitHub, Vercel dan Supabase dipakai utuh, Cloudflare memakai ikon awan netral | Ditetapkan | F aturan merek tiap provider |
+| D17 | Warna light mode ditentukan sendiri karena tokens.json hanya memuat dark | Usulan, tinjau di fase 03 atau 05 | F kontras diuji |
 
 ## Penjelasan
 ### D01–D02 Versi dan dependency
@@ -80,6 +82,14 @@ Jalur OAuth berikutnya memakai browser sistem lewat `url_launcher`. Callback mem
 - Nama workspace dan clock demo ditulis di Dart, karena fixture tidak masuk bundle. Sebuah tes memastikan isinya sama dengan `fixtures/demo.json`.
 - Setiap halaman harus punya minimal satu node fokus. Tanpa itu Tab terjebak di navigator bersarang dan sidebar tidak bisa dicapai.
 - Link tak dikenal ditangani rute penampung. `errorBuilder` saja membuat `go_router` 18.2.1 melempar error saat Back ditekan.
+
+### D16 Logo provider
+- GitHub, Vercel dan Supabase melarang logonya diubah, jadi bentuk dan warnanya dibiarkan. Sumbernya ada di COMPATIBILITY.md.
+- [Cloudflare](https://www.cloudflare.com/trademark/) mensyaratkan izin tertulis untuk memakai logonya. PNG memuat logo itu, tetapi aplikasi memakai ikon awan Lucide sampai pemilik mendapat izin.
+
+### D17 Light mode
+- `AppColors.light` memakai peran warna yang sama dengan dark. Teks utama dan sekunder minimal 4.5:1, penanda status minimal 3:1.
+- Dark tetap default. Pilihan tema muncul di Settings pada fase berikutnya.
 
 ## Batas akses
 - Agent dan CI: tanpa token, akun nyata, perubahan DNS, deploy atau publikasi. Hanya fake dan fixture.

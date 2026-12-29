@@ -1,7 +1,10 @@
 import 'package:devdock/app/shell/app_section.dart';
 import 'package:devdock/app/shell/brand_mark.dart';
 import 'package:devdock/app/shell/nav_surface.dart';
-import 'package:devdock/app/theme.dart';
+import 'package:devdock/app/shell/workspace_picker.dart';
+import 'package:devdock/ui/theme/tokens.dart';
+import 'package:devdock/ui/widgets/app_icon_button.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Sidebar for wide windows, or a 72 dp icon rail when [compact].
@@ -9,15 +12,21 @@ class SideNavigation extends StatelessWidget {
   const SideNavigation({
     required this.compact,
     required this.workspaceName,
+    required this.onSwitchWorkspace,
     required this.current,
     required this.onSelect,
+    this.onToggle,
     super.key,
   });
 
   final bool compact;
   final String workspaceName;
+  final VoidCallback onSwitchWorkspace;
   final AppSection current;
   final ValueChanged<AppSection> onSelect;
+
+  /// Folds or unfolds the sidebar. Null where only the rail fits.
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -27,11 +36,24 @@ class SideNavigation extends StatelessWidget {
       selected: section == current,
       onTap: () => onSelect(section),
     );
+    final toggle = onToggle == null
+        ? null
+        : AppIconButton(
+            icon: compact
+                ? LucideIcons.panelLeftOpen
+                : LucideIcons.panelLeftClose,
+            label: compact ? 'Expand sidebar' : 'Collapse sidebar',
+            color: context.colors.secondary,
+            onPressed: onToggle,
+          );
+
+    // The 1 dp border takes part of the right side; keep targets 48 dp wide.
+    const right = AppSpacing.md - 1;
 
     return Container(
       width: compact ? 72 : 240,
-      decoration: const BoxDecoration(
-        border: Border(right: BorderSide(color: ShellColors.border)),
+      decoration: BoxDecoration(
+        border: Border(right: BorderSide(color: context.colors.border)),
       ),
       child: SafeArea(
         right: false,
@@ -39,32 +61,57 @@ class SideNavigation extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(compact ? 20 : 24, 16, 8, 16),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: BrandMark(showName: !compact),
+              Container(
+                constraints: const BoxConstraints(minHeight: 60),
+                padding: EdgeInsets.only(
+                  left: compact ? 20 : AppSpacing.xl,
+                  right: compact ? 0 : AppSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: BrandMark(showName: !compact),
+                      ),
+                    ),
+                    if (!compact) ?toggle,
+                  ],
                 ),
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    right,
+                    AppSpacing.md,
+                  ),
                   children: [
-                    if (!compact) _WorkspaceLabel(name: workspaceName),
+                    WorkspaceTile(
+                      name: workspaceName,
+                      compact: compact,
+                      onTap: onSwitchWorkspace,
+                    ),
+                    SizedBox(height: compact ? AppSpacing.md : AppSpacing.xl),
                     for (final section in AppSection.primary)
                       if (section != AppSection.settings) item(section),
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
                       child: Divider(),
                     ),
                     if (!compact)
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          0,
+                          AppSpacing.md,
+                          AppSpacing.sm,
+                        ),
                         child: Text(
                           'Tools',
-                          style: TextStyle(
-                            color: ShellColors.secondary,
-                            fontWeight: FontWeight.w600,
+                          style: context.text.labelLarge?.copyWith(
+                            color: context.colors.secondary,
                           ),
                         ),
                       ),
@@ -72,10 +119,21 @@ class SideNavigation extends StatelessWidget {
                   ],
                 ),
               ),
-              const Divider(indent: 12, endIndent: 12),
+              const Divider(indent: AppSpacing.md, endIndent: right),
               Padding(
-                padding: const EdgeInsets.all(12),
-                child: item(AppSection.settings),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  right,
+                  AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    item(AppSection.settings),
+                    if (compact && toggle != null) Center(child: toggle),
+                  ],
+                ),
               ),
             ],
           ),
@@ -83,32 +141,6 @@ class SideNavigation extends StatelessWidget {
       ),
     );
   }
-}
-
-class _WorkspaceLabel extends StatelessWidget {
-  const _WorkspaceLabel({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 20),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      border: Border.all(color: ShellColors.border),
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Projects',
-          style: TextStyle(fontSize: 12, color: ShellColors.secondary),
-        ),
-        Text(name, style: const TextStyle(fontSize: 14)),
-      ],
-    ),
-  );
 }
 
 class _SideNavigationItem extends StatelessWidget {
@@ -126,29 +158,29 @@ class _SideNavigationItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = Icon(section.icon, size: 20, color: ShellColors.primary);
+    final icon = Icon(section.icon, size: 20);
     final item = Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: NavSurface(
         label: section.label,
         selected: selected,
-        color: selected ? ShellColors.elevated : Colors.transparent,
+        color: selected ? context.colors.border : Colors.transparent,
         onTap: onTap,
         child: compact
             ? Center(child: icon)
             : Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
                 ),
                 child: Row(
                   children: [
                     icon,
-                    const SizedBox(width: 16),
+                    const SizedBox(width: AppSpacing.lg),
                     Expanded(
                       child: Text(
                         section.label,
-                        style: const TextStyle(fontSize: 14),
+                        style: context.text.labelLarge,
                       ),
                     ),
                   ],

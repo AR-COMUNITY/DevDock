@@ -1,6 +1,6 @@
 import 'package:devdock/app/shell/app_section.dart';
 import 'package:devdock/app/shell/nav_surface.dart';
-import 'package:devdock/app/theme.dart';
+import 'package:devdock/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Five destinations with icons above labels.
@@ -19,9 +19,9 @@ class BottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: ShellColors.background,
-      border: Border(top: BorderSide(color: ShellColors.border)),
+    decoration: BoxDecoration(
+      color: context.colors.background,
+      border: Border(top: BorderSide(color: context.colors.border)),
     ),
     child: SafeArea(
       top: false,
@@ -31,16 +31,16 @@ class BottomNavigation extends StatelessWidget {
         child: Row(
           children: [
             for (final section in AppSection.primary)
-              Expanded(child: _item(section)),
+              Expanded(child: _item(context, section)),
           ],
         ),
       ),
     ),
   );
 
-  Widget _item(AppSection section) {
+  Widget _item(BuildContext context, AppSection section) {
     final selected = section == current;
-    final color = selected ? ShellColors.primary : ShellColors.secondary;
+    final color = selected ? context.colors.primary : context.colors.secondary;
     return NavSurface(
       label: section.label,
       selected: selected,
@@ -50,13 +50,16 @@ class BottomNavigation extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(section.compactIcon, size: 24, color: color),
+            Icon(
+              selected ? section.selectedCompactIcon : section.compactIcon,
+              size: 24,
+              color: color,
+            ),
             const SizedBox(height: 4),
             Text(
               section.label,
               maxLines: 1,
-              style: TextStyle(
-                fontSize: 12,
+              style: context.text.bodySmall?.copyWith(
                 color: color,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
               ),

@@ -18,6 +18,7 @@ Butuh Flutter 3.50.4. Kebutuhan tiap OS ada di [docs/COMPATIBILITY.md](docs/COMP
 flutter pub get                                      # semua paket sekaligus
 (cd apps/devdock && flutter run -t lib/main_demo.dart)  # demo, tanpa akun
 (cd apps/devdock && flutter run)                        # live, mulai dari setup
+(cd apps/devdock && flutter run -t lib/main_catalog.dart)  # katalog komponen internal
 tool/check.sh                                        # format, analyze dan test
 ```
 Tambahkan `-d linux`, `-d windows`, `-d macos` atau ID perangkat Android untuk memilih target. Untuk APK debug jalankan `(cd apps/devdock && flutter build apk --debug -t lib/main_demo.dart)`. Hasilnya di `apps/devdock/build/app/outputs/flutter-apk/app-debug.apk`.

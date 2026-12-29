@@ -105,3 +105,15 @@ Sumber: [npm `geist` 1.10.0](https://www.npmjs.com/package/geist), lisensi OFL-1
 | geist-mono/GeistMono-Medium.ttf | `dabddae108229b0e8e7602d27039bd86dd44ac051f920d76d71143399562e3b0` |
 | geist-mono/GeistMono-SemiBold.ttf | `f061eca506048a12d272697e1f0d8e30a249d0b79a5f444ac542c8a69d4ca885` |
 | geist-mono/GeistMono-Bold.ttf | `0381234671fc047617773f1f26e6543cf39bf87045dccd6a91c7782251305b1b` |
+
+Berkas di atas dibundel di `apps/devdock/assets/fonts` sejak fase 02 bersama `OFL.txt`. Lisensinya juga tampil di halaman lisensi Flutter.
+
+## Logo provider
+Bentuknya dikonversi menjadi path vektor di `apps/devdock/lib/ui/widgets/provider_logos.dart`.
+
+| Logo | Sumber | Catatan |
+|---|---|---|
+| GitHub | simple-icons 16.42.0, `icons/github.svg` | Halaman logo resmi menolak akses otomatis. Cocokkan dengan berkas resmi sebelum rilis |
+| Vercel | simple-icons 16.42.0, `icons/vercel.svg` | Pedoman: [vercel.com/geist/brands](https://vercel.com/geist/brands) |
+| Supabase | [Berkas resmi](https://supabase.com/brand-assets) `supabase-icon-green-transparent.svg` | Kedua gradasi mengikuti berkas resmi |
+| Cloudflare | Ikon Lucide | Lihat D16 |

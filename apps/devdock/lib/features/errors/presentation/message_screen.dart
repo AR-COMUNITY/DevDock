@@ -1,5 +1,5 @@
 import 'package:devdock/app/shell/brand_mark.dart';
-import 'package:devdock/app/theme.dart';
+import 'package:devdock/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Centered, scrollable layout for setup and full-page messages.
@@ -33,18 +33,12 @@ class MessageScreen extends StatelessWidget {
                 const SizedBox(height: 32),
                 Semantics(
                   header: true,
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  child: Text(title, style: context.text.headlineSmall),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   message,
-                  style: const TextStyle(color: ShellColors.secondary),
+                  style: TextStyle(color: context.colors.secondary),
                 ),
                 const SizedBox(height: 24),
                 for (final action in actions)

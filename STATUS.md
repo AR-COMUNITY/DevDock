@@ -6,7 +6,7 @@ Paket awal berisi panduan. Ubah baris saat fase dikerjakan.
 |---|---|---|---|
 | 00 | Discovery dan keputusan teknis | PASS | [Laporan](reports/PHASE-00.md) • [Keputusan](docs/DECISIONS.md) • [Kompatibilitas](docs/COMPATIBILITY.md) • Windows, macOS dan perangkat Android belum diuji |
 | 01 | Fondasi Flutter | PASS | [Laporan](reports/PHASE-01.md) • [Review visual](reports/PHASE-01-VISUAL.md) • [Build empat platform lulus di CI](https://github.com/AR-COMUNITY/DevDock/actions/runs/52625819269) • Belum dibuka di Windows, macOS dan perangkat Android |
-| 02 | Design system dan shell | TODO | — |
+| 02 | Design system dan shell | PASS | [Laporan](reports/PHASE-02.md) • [Review visual](reports/PHASE-02-VISUAL.md) • Build Android dan Linux lulus • Belum dibuka di perangkat Android, TalkBack belum diuji |
 | 03 | Data lokal dan vault | TODO | — |
 | 04 | Provider SDK dan transport | TODO | — |
 | 05 | Demo multi-project lengkap | TODO | — |

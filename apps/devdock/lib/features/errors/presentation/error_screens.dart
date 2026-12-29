@@ -1,4 +1,4 @@
-import 'package:devdock/app/theme.dart';
+import 'package:devdock/ui/theme/tokens.dart';
 import 'package:devdock/features/errors/presentation/message_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,14 +21,14 @@ class PanelError extends StatelessWidget {
   const PanelError({super.key});
 
   @override
-  Widget build(BuildContext context) => const Directionality(
+  Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.ltr,
     child: ColoredBox(
-      color: ShellColors.surface,
+      color: AppColors.dark.surface,
       child: Center(
         child: Text(
           'Something went wrong here.',
-          style: TextStyle(color: ShellColors.secondary, fontSize: 14),
+          style: TextStyle(color: AppColors.dark.secondary, fontSize: 14),
         ),
       ),
     ),

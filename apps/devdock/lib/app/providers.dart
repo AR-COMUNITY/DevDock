@@ -2,9 +2,9 @@ import 'package:devdock/app/app_environment.dart';
 import 'package:devdock/app/router.dart';
 import 'package:devdock/features/workspaces/domain/workspace.dart';
 import 'package:devdock_core/devdock_core.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Moves between the live app and the demo. Null means not available.
 final class DemoControls {
@@ -33,6 +33,29 @@ final clockProvider = Provider<Clock>(
 final workspacesProvider = Provider<List<Workspace>>(
   (ref) => ref.watch(appEnvironmentProvider).workspaces,
 );
+
+/// Dark until the person chooses otherwise. Settings will store the choice.
+final themeModeProvider =
+    NotifierProvider<ValueNotifierOf<ThemeMode>, ThemeMode>(
+      () => ValueNotifierOf(ThemeMode.dark),
+    );
+
+/// Whether the wide sidebar is folded into the icon rail.
+final sidebarCollapsedProvider = NotifierProvider<ValueNotifierOf<bool>, bool>(
+  () => ValueNotifierOf(false),
+);
+
+/// Holds one simple value for the current session.
+class ValueNotifierOf<T> extends Notifier<T> {
+  ValueNotifierOf(this._initial);
+
+  final T _initial;
+
+  @override
+  T build() => _initial;
+
+  void set(T value) => state = value;
+}
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = createRouter(
