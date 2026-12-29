@@ -1,7 +1,7 @@
 # Fase 01 • Fondasi Flutter
 Status **PASS** • 2026-12-30 WIB • revisi dasar `f3b4e67` • Ubuntu 24.04.5 x64, container cloud
 
-Aplikasi berjalan sebagai demo tanpa akun dan sebagai live yang mulai dari setup. Build debug Android dan Linux berhasil. Windows, macOS dan perangkat Android belum diuji.
+Aplikasi berjalan sebagai demo tanpa akun dan sebagai live yang mulai dari setup. Build debug keempat platform berhasil. Aplikasi baru dibuka di Linux, belum di Windows, macOS dan perangkat Android.
 
 ## Perubahan dan keputusan
 | Path | Isi |
@@ -34,8 +34,9 @@ Tes menemukan tiga bug yang sudah diperbaiki: Back pada link tak dikenal, tombol
 | Overflow di 8 ukuran, skala teks 1.0, 1.3, 2.0 | Widget test | Lulus | – |
 | `flutter build apk --debug` | Linux | 0 | APK terbentuk |
 | `flutter build linux --debug`, demo dan live | Linux | 0 | Keduanya dibuka di Xvfb dan tetap berjalan |
-| Build Windows dan macOS | – | **Untested** | Tidak ada host di sini |
-| Workflow CI | – | **Untested** saat laporan ditulis | YAML valid, belum pernah berjalan |
+| CI: check, build apk dan linux | ubuntu-24.04 | Lulus | [Run 52625819269](https://github.com/AR-COMUNITY/DevDock/actions/runs/52625819269), commit `73ce9c5` |
+| CI: `flutter build windows --debug` | windows-2025-vs2026 | Lulus | Run yang sama. Aplikasi belum dibuka |
+| CI: `flutter build macos --debug` | macos-26-arm64 | Lulus | Run yang sama. Aplikasi belum dibuka |
 
 ## Verifikasi visual dan provider
 - Tinjauan ada di [PHASE-01-VISUAL.md](PHASE-01-VISUAL.md). Desain tidak diubah. Golden belum dibuat.
@@ -44,7 +45,7 @@ Tes menemukan tiga bug yang sudah diperbaiki: Back pada link tak dikenal, tombol
 ## Sisa pekerjaan
 | Hambatan atau risiko | Mitigasi |
 |---|---|
-| Windows dan macOS belum diuji | Job CI tersedia |
+| Aplikasi belum dibuka di Windows dan macOS | Uji manual di host terkait |
 | APK belum dibuka di perangkat | Uji di HP dengan perintah di README |
 | Create workspace dan Import backup nonaktif | Fase 03, membutuhkan penyimpanan lokal |
 | Deep link dari luar aplikasi belum didaftarkan di OS | Fase yang memerlukan callback. Rute internalnya sudah diuji |

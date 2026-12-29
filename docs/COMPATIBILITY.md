@@ -19,8 +19,8 @@ Sumber: [platform yang didukung Flutter 3.50](https://docs.flutter.dev/reference
 |---|---|---|---|
 | Android | API 24–37 | Linux, Windows, macOS | Diuji: APK debug terbentuk. Belum dijalankan di perangkat |
 | Linux | Ubuntu 20.04–24.04 LTS, Debian 10–13 | Linux | Diuji: bundle debug terbentuk dan proses berjalan di Xvfb |
-| Windows | 10 dan 11 | Windows | Belum diuji |
-| macOS | 12–27, dukungan Intel sedang dihentikan | macOS | Belum diuji |
+| Windows | 10 dan 11 | Windows | Build debug lulus di CI fase 01. Belum dibuka |
+| macOS | 12–27, dukungan Intel sedang dihentikan | macOS | Build debug lulus di CI fase 01 (Arm64). Belum dibuka |
 
 ## Gap toolchain per host
 | Host | Gap | Pemulihan |
