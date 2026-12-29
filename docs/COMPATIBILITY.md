@@ -48,7 +48,8 @@ Versi adalah hasil resolusi bersama pada Flutter 3.50.4. Tautan paket: `https://
 | flutter_riverpod | 3.5.0 | 01 | ✓ | ✓ | ✓ | ✓ | Diuji |
 | go_router | 18.2.1 | 01 | ✓ | ✓ | ✓ | ✓ | Diuji |
 | flutter_lints | 6.0.0 | 01 | – | – | – | – | Diuji |
-| lucide_icons_flutter | 4.0.5 | 02 | ✓ | ✓ | ✓ | ✓ | Diuji |
+| test, lints | 1.32.0, 6.1.0 | 01 | – | – | – | – | Diuji, untuk paket Dart murni |
+| lucide_icons_flutter | 4.0.5 | 01 | ✓ | ✓ | ✓ | ✓ | Diuji |
 | flutter_svg | 2.6.0 | 02 | ✓ | ✓ | ✓ | ✓ | Resolusi saja |
 | fl_chart | 1.3.2 | 05 | ✓ | ✓ | ✓ | ✓ | Diuji |
 | drift, drift_dev | 2.36.0 | 03 | ✓ | ✓ | ✓ | ✓ | Diuji di memori |

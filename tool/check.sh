@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Format, analyze and test the whole workspace. Run from anywhere.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+flutter pub get --enforce-lockfile
+dart format --output=none --set-exit-if-changed apps packages
+flutter analyze
+(cd packages/core && dart test)
+(cd apps/devdock && flutter test)

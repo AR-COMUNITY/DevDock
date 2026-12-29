@@ -20,6 +20,7 @@ Penanda: **F** = fakta dari dokumentasi resmi atau uji di sini, **A** = asumsi y
 | D12 | `xterm` + `dartssh2` untuk fase 10 | Belum pasti | xterm rilis terakhir 2024-02-27 |
 | D13 | Package ID debug `io.github.arcomunity.devdock.debug` | Sementara | Belum disetujui pemilik |
 | D14 | Tab mobile Overview, Deployments, Activity untuk semua project | Ditetapkan | Disetujui pemilik 2026-12-30 |
+| D15 | Demo dan live memakai entry point serta `ProviderScope` terpisah | Ditetapkan | F diuji di fase 01 |
 
 ## Penjelasan
 ### D01–D02 Versi dan dependency
@@ -73,6 +74,12 @@ Jalur OAuth berikutnya memakai browser sistem lewat `url_launcher`. Callback mem
 - Di mobile semua project memakai urutan Overview, Deployments, Activity. Baris tab dapat digeser bila tidak muat. Ini menambah Activity pada 03A dan Deployments pada 05B. Gaya visual tidak berubah.
 - Di desktop susunan tab mengikuti PNG 04 dan 06. Aktivitas tampil sebagai panel Recent activity di Overview.
 - Activity memakai `ActivityTimeline` dengan data yang disaring per project. Golden 03A dan 05B dinilai terhadap keputusan ini, bukan terhadap jumlah tab di PNG.
+
+### D15 Demo dan live
+- `lib/main.dart` membuka live, `lib/main_demo.dart` membuka demo. Berpindah lewat Try demo atau Exit demo membuat scope baru, jadi state tidak terbawa.
+- Nama workspace dan clock demo ditulis di Dart, karena fixture tidak masuk bundle. Sebuah tes memastikan isinya sama dengan `fixtures/demo.json`.
+- Setiap halaman harus punya minimal satu node fokus. Tanpa itu Tab terjebak di navigator bersarang dan sidebar tidak bisa dicapai.
+- Link tak dikenal ditangani rute penampung. `errorBuilder` saja membuat `go_router` 18.2.1 melempar error saat Back ditekan.
 
 ## Batas akses
 - Agent dan CI: tanpa token, akun nyata, perubahan DNS, deploy atau publikasi. Hanya fake dan fixture.

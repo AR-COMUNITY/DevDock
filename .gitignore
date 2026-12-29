@@ -1,0 +1,16 @@
+# Dart dan Flutter
+.dart_tool/
+build/
+coverage/
+.flutter-plugins-dependencies
+
+# Lokal
+.idea/
+.vscode/
+*.iml
+.DS_Store
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
