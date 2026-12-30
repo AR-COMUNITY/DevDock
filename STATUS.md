@@ -7,8 +7,8 @@ Paket awal berisi panduan. Ubah baris saat fase dikerjakan.
 | 00 | Discovery dan keputusan teknis | PASS | [Laporan](reports/PHASE-00.md) • [Keputusan](docs/DECISIONS.md) • [Kompatibilitas](docs/COMPATIBILITY.md) • Windows, macOS dan perangkat Android belum diuji |
 | 01 | Fondasi Flutter | PASS | [Laporan](reports/PHASE-01.md) • [Review visual](reports/PHASE-01-VISUAL.md) • [Build empat platform lulus di CI](https://github.com/AR-COMUNITY/DevDock/actions/runs/52625819269) • Belum dibuka di Windows, macOS dan perangkat Android |
 | 02 | Design system dan shell | PASS | [Laporan](reports/PHASE-02.md) • [Review visual](reports/PHASE-02-VISUAL.md) • [Build empat platform lulus di CI](https://github.com/AR-COMUNITY/DevDock/actions/runs/52635796553) • Belum dibuka di Windows dan macOS, TalkBack belum diuji |
-| 03 | Data lokal dan vault | PASS | [Laporan](reports/PHASE-03.md) • [Review visual](reports/PHASE-03-VISUAL.md) • Vault asli diuji di Linux saja. Biometrik dan dialog berkas belum dicoba di perangkat |
-| 04 | Provider SDK dan transport | TODO | — |
+| 03 | Data lokal dan vault | PASS | [Laporan](reports/PHASE-03.md) • [Review visual](reports/PHASE-03-VISUAL.md) • Build Windows sempat gagal di CI, lulus sejak `9af8c4d` • Vault asli diuji di Linux saja. Biometrik dan dialog berkas belum dicoba di perangkat |
+| 04 | Provider SDK dan transport | PASS | [Laporan](reports/PHASE-04.md) • Diuji dengan provider palsu dan soket lokal, belum dengan provider nyata |
 | 05 | Demo multi-project lengkap | TODO | — |
 | 06 | GitHub | TODO | — |
 | 07 | Vercel | TODO | — |

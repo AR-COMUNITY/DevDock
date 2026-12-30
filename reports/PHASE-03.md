@@ -39,6 +39,8 @@ Audit paket vault Linux menemukan dua cacat, dan keduanya ditangani di adapter (
 | `OsVault`, 8 tulis paralel | gnome-keyring | Tidak ada yang hilang | Token palsu tidak ada sebagai teks polos di disk |
 | `flutter build apk --debug` arm64 | Linux | 0 | Belum dijalankan di perangkat |
 | `flutter build linux --debug` | Linux | 0 | Dibuka di Xvfb |
+| CI: check, build apk, linux dan macos | GitHub Actions | Lulus | [Run 52640948821](https://github.com/AR-COMUNITY/DevDock/actions/runs/52640948821), commit `38095e4` |
+| CI: build windows | GitHub Actions | Gagal, lalu lulus | Plugin `local_auth_windows` ditolak Visual Studio 2026. Diperbaiki di `9af8c4d`, [run 52642880194](https://github.com/AR-COMUNITY/DevDock/actions/runs/52642880194) |
 
 ## Verifikasi visual dan provider
 - Tinjauan ada di [PHASE-03-VISUAL.md](PHASE-03-VISUAL.md). Golden 07C adalah baseline pertama.

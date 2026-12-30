@@ -115,3 +115,16 @@ final class Binding {
   final ResourceId resourceId;
   final String role;
 }
+
+/// A resource as reported by a provider.
+final class RemoteResource {
+  const RemoteResource({
+    required this.kind,
+    required this.remoteId,
+    required this.safeName,
+  });
+
+  final String kind;
+  final String remoteId;
+  final String safeName;
+}

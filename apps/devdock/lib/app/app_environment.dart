@@ -1,6 +1,7 @@
 import 'package:devdock/features/backup/application/backup_files.dart';
 import 'package:devdock/features/lock/domain/device_auth.dart';
 import 'package:devdock_core/devdock_core.dart';
+import 'package:devdock_provider_sdk/devdock_provider_sdk.dart';
 import 'package:devdock_storage/devdock_storage.dart';
 
 enum AppMode { live, demo }
@@ -19,6 +20,7 @@ final class AppEnvironment {
     required this.vault,
     required this.deviceAuth,
     required this.backupFiles,
+    required this.providers,
     required this.workspaces,
     required this.settings,
     required this.vaultFailed,
@@ -32,9 +34,11 @@ final class AppEnvironment {
     required SecretVault vault,
     required DeviceAuth deviceAuth,
     required BackupFiles backupFiles,
+    ProviderRegistry? providers,
     Clock idleClock = const SystemClock(),
   }) async {
     await ActivityRepository(database, clock).prune();
+    await ActionLogRepository(database, clock).recover();
     final connections = ConnectionRepository(database, vault);
     var vaultFailed = false;
     if (await connections.mayHaveSecrets()) {
@@ -52,6 +56,7 @@ final class AppEnvironment {
       vault: vault,
       deviceAuth: deviceAuth,
       backupFiles: backupFiles,
+      providers: providers ?? ProviderRegistry(),
       workspaces: await WorkspaceRepository(database, clock).all(),
       settings: await DeviceSettingsRepository(database).load(),
       vaultFailed: vaultFailed,
@@ -67,6 +72,9 @@ final class AppEnvironment {
   final SecretVault vault;
   final DeviceAuth deviceAuth;
   final BackupFiles backupFiles;
+
+  /// Empty until the first adapter arrives.
+  final ProviderRegistry providers;
 
   /// State at load time. Providers keep the current values.
   final List<Workspace> workspaces;
@@ -86,5 +94,6 @@ final class AppEnvironment {
     vault: vault,
     deviceAuth: deviceAuth,
     backupFiles: backupFiles,
+    providers: providers,
   );
 }

@@ -1,3 +1,4 @@
+export 'src/action_log.dart';
 export 'src/activity_repository.dart';
 export 'src/backup.dart';
 export 'src/connections.dart';

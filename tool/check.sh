@@ -7,5 +7,6 @@ flutter pub get --enforce-lockfile
 dart format --output=none --set-exit-if-changed apps packages
 flutter analyze
 (cd packages/core && dart test)
+(cd packages/provider_sdk && dart test)
 (cd packages/storage && dart test)
 (cd apps/devdock && flutter test)

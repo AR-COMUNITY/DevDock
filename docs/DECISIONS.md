@@ -27,6 +27,10 @@ Penanda: **F** = fakta dari dokumentasi resmi atau uji di sini, **A** = asumsi y
 | D19 | Vault gagal mengunci data live | Ditetapkan | F diuji di Linux |
 | D20 | Restore menambah, tidak menimpa | Ditetapkan | F diuji |
 | D21 | Pengaturan perangkat tidak ikut backup | Ditetapkan | F diuji |
+| D22 | Token dan HTTP hanya ada di `ProviderTransport`, satu origin HTTPS per adapter. Redirect ke origin lain diblokir | Ditetapkan | F diuji |
+| D23 | Tulis hanya lewat `ActionRunner`. Izinnya sekali pakai dan diperiksa lagi tepat sebelum dikirim | Ditetapkan | F diuji |
+| D24 | Tulis yang tidak terbukti ditolak berstatus Unknown, tidak pernah diulang otomatis | Ditetapkan | F sumber Dio 5.12.0: `connectionError` juga muncul setelah permintaan terkirim. Diuji dengan soket |
+| D25 | `identify` menerima `RequestContext`, bukan `SessionRef` saja seperti di PROVIDERS.md, agar punya batas waktu dan bisa dibatalkan | Ditetapkan | F diuji |
 
 ## Penjelasan
 ### D01–D02 Versi dan dependency

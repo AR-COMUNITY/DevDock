@@ -25,7 +25,7 @@ tool/check.sh                                        # format, analyze dan test
 Tambahkan `-d linux`, `-d windows`, `-d macos` atau ID perangkat Android untuk memilih target. Untuk APK debug jalankan `(cd apps/devdock && flutter build apk --debug -t lib/main_demo.dart)`. Hasilnya di `apps/devdock/build/app/outputs/flutter-apk/app-debug.apk`.
 
 ## Peta paket
-- Kode: [aplikasi](apps/devdock) • [core](packages/core)
+- Kode: [aplikasi](apps/devdock) • [core](packages/core) • [storage](packages/storage) • [provider SDK](packages/provider_sdk) • [tes kontrak adapter](packages/provider_testing)
 - [Produk dan alur](docs/PRODUCT.md) • [Kontrak desain](docs/UI.md) • [Galeri offline](references/index.html)
 - [Arsitektur dan model data](docs/ARCHITECTURE.md) • [Adapter](docs/PROVIDERS.md) • [Keamanan](docs/SECURITY.md) • [Tes dan rilis](docs/QA.md)
 - [Aturan coding agent](AGENTS.md) • [Laporan](templates/REPORT.md) • [Review visual](templates/VISUAL.md) • [Validasi provider](templates/PROVIDER.md)

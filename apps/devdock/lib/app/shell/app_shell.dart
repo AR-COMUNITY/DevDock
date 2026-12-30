@@ -6,6 +6,7 @@ import 'package:devdock/app/shell/shell_header.dart';
 import 'package:devdock/app/shell/side_navigation.dart';
 import 'package:devdock/app/shell/window_class.dart';
 import 'package:devdock/app/shell/workspace_picker.dart';
+import 'package:devdock/features/actions/application/action_providers.dart';
 import 'package:devdock/features/settings/application/settings_controller.dart';
 import 'package:devdock/features/workspaces/application/workspaces_controller.dart';
 import 'package:devdock/ui/theme/tokens.dart';
@@ -33,6 +34,11 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Keeps the work of this workspace alive until another one is opened.
+    ref
+      ..watch(requestScopeProvider(workspace.id))
+      ..watch(refreshCoordinatorProvider(workspace.id));
+
     void select(AppSection section) =>
         context.go(sectionLocation(workspace.id, section));
 

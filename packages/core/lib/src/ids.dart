@@ -23,3 +23,9 @@ String randomId() => [
   for (var i = 0; i < 16; i++)
     _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
 ].join();
+
+/// Handle of a signed-in account. Only the transport can turn it into a
+/// secret; adapters and widgets just pass it on.
+extension type const SessionRef._(String value) {
+  SessionRef.of(ConnectionId connection) : this._(connection.value);
+}

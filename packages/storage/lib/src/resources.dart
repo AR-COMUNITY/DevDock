@@ -4,19 +4,6 @@ import 'package:devdock_storage/src/failures.dart';
 import 'package:devdock_storage/src/mapping.dart';
 import 'package:drift/drift.dart';
 
-/// A resource as reported by a provider.
-class RemoteResource {
-  const RemoteResource({
-    required this.kind,
-    required this.remoteId,
-    required this.safeName,
-  });
-
-  final String kind;
-  final String remoteId;
-  final String safeName;
-}
-
 class ResourceRepository {
   ResourceRepository(this._db, this._clock, {this._newId = randomId});
 
@@ -127,6 +114,64 @@ class ResourceRepository {
                 b.role.equals(binding.role),
           ))
           .go();
+
+  /// Whether a write to [target] stays inside its workspace: the connection
+  /// is connected and shared with it, and the environment, when given, belongs
+  /// to it and is linked to that connection.
+  Future<bool> isValidTarget(ActionTarget target) async {
+    final member =
+        await (_db.select(_db.connections).join([
+              innerJoin(
+                _db.workspaceConnections,
+                _db.workspaceConnections.connectionId.equalsExp(
+                  _db.connections.id,
+                ),
+                useColumns: false,
+              ),
+            ])..where(
+              _db.connections.id.equals(target.connectionId.value) &
+                  _db.connections.provider.equals(target.providerId) &
+                  _db.connections.scopeId.equals(target.scopeId) &
+                  _db.connections.state.equals(LinkState.connected.name) &
+                  _db.workspaceConnections.workspaceId.equals(
+                    target.workspaceId.value,
+                  ),
+            ))
+            .getSingleOrNull();
+    if (member == null) return false;
+
+    final project = target.projectId;
+    final environment = target.environmentId;
+    if (environment == null) {
+      // A kind without an ID would skip the name check for production.
+      if (target.environmentKind != null) return false;
+      if (project == null) return true;
+    }
+    final linked = await projectsWhere(
+      _db,
+      _db.resources.connectionId.equals(target.connectionId.value) &
+          _db.projects.workspaceId.equals(target.workspaceId.value) &
+          (project == null
+              ? const Constant(true)
+              : _db.projects.id.equals(project.value)) &
+          (environment == null
+              ? const Constant(true)
+              : _db.environments.id.equals(environment.value) &
+                    _db.environments.kind.equals(
+                      target.environmentKind?.name ?? '',
+                    )),
+    );
+    return linked.isNotEmpty;
+  }
+
+  /// Every project that uses the target of a write.
+  Future<List<Project>> projectsUsingTarget(ActionTarget target) =>
+      projectsWhere(
+        _db,
+        _db.resources.connectionId.equals(target.connectionId.value) &
+            _db.resources.kind.equals(target.kind) &
+            _db.resources.remoteId.equals(target.remoteId),
+      );
 
   /// Every project that uses [resource], for warnings before shared actions.
   Future<List<Project>> projectsUsing(ResourceId resource) =>

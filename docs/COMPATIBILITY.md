@@ -59,7 +59,7 @@ Versi adalah hasil resolusi bersama pada Flutter 3.50.4. Tautan paket: `https://
 | flutter_secure_storage_linux_secret_service | 0.1.0 | 03 | – | – | ✓ | – | Diuji dan diaudit, lihat D06 |
 | local_auth | 3.0.4 | 03 | ✓ | ✓ | ✗ | ✓ | Kompilasi saja, belum dicoba di perangkat |
 | path_provider, file_selector | 2.1.7, 1.1.0 | 03 | ✓ | ✓ | ✓ | ✓ | path_provider diuji di Linux, dialog berkas belum dicoba |
-| dio | 5.12.0 | 04 | ✓ | ✓ | ✓ | ✓ | Kompilasi saja |
+| dio | 5.12.0 | 04 | ✓ | ✓ | ✓ | ✓ | Diuji di Linux dengan soket lokal, tanpa HTTPS ke provider |
 | url_launcher | 6.3.3 | 04 | ✓ | ✓ | ✓ | ✓ | Resolusi saja |
 | app_links | 7.2.2 | 06+ | ✓ | ✓ | ✓ | ✓ | Kompilasi saja |
 | dartssh2 | 4.6.0 | 10 | ✓ | ✓ | ✓ | ✓ | Kompilasi saja, **belum pasti** |
@@ -90,6 +90,8 @@ A Android, W Windows, L Linux, M macOS. Tanda ✓ berasal dari metadata pub.dev.
 - Android memakai `FlutterFragmentActivity`, izin `USE_BIOMETRIC` dan tema AppCompat, sesuai [dokumentasi local_auth](https://pub.dev/packages/local_auth_android).
 - `file_selector` tidak bisa menyimpan berkas di Android. `MainActivity.kt` memakai dialog sistem lewat `ACTION_CREATE_DOCUMENT`, tanpa izin penyimpanan.
 - Build Windows membutuhkan komponen C++ ATL menurut [dokumentasi flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage).
+- `local_auth_windows` 2.0.2 masih memakai `/await`, yang ditolak MSVC 14.52 (Visual Studio 2026) dengan error STL1011. `windows/CMakeLists.txt` mendefinisikan `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS` hanya untuk plugin itu. Hapus setelah plugin diperbarui.
+- Izin jaringan belum lengkap: manifest utama Android belum punya `INTERNET` dan macOS belum punya `network.client`. Tambahkan bersama adapter live pertama.
 - Build Linux default yang memakai `flutter_secure_storage_linux` membutuhkan `libsecret-1-dev`. Implementasi pilihan D06 tidak membutuhkannya.
 - macOS punya entitlement baca tulis berkas pilihan pengguna untuk backup. Keychain dan entitlement jaringan belum diuji di host macOS.
 
