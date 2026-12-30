@@ -82,28 +82,6 @@ Future<void> open(
   await pumpHost(tester, environment: environment, location: location);
 }
 
-Future<void> tap(WidgetTester tester, Object target) async {
-  final finder = switch (target) {
-    final String text => find.text(text),
-    final Finder finder => finder,
-    _ => throw ArgumentError.value(target),
-  };
-  await tester.ensureVisible(finder.last);
-  await tester.pumpAndSettle();
-  await tester.tap(finder.last);
-  await tester.pumpAndSettle();
-}
-
-Finder field(String label) => find.descendant(
-  of: find.ancestor(
-    of: find.text(label),
-    matching: find.byType(MergeSemantics),
-  ),
-  matching: find.byType(TextField),
-);
-
-Finder menuOf(String name) => find.byTooltip('Actions for $name');
-
 List<String> cards(WidgetTester tester) => [
   for (final card in tester.widgetList<ProjectCard>(find.byType(ProjectCard)))
     card.project.name,
@@ -522,7 +500,7 @@ void main() {
       expect(network.writes, isEmpty);
     });
 
-    testWidgets('the live app has no pretend services', (tester) async {
+    testWidgets('the live app offers only what it can connect', (tester) async {
       setWindow(tester, const Size(390, 844));
       final device = FakeDevice();
       await device.workspaces.create('Work');
@@ -530,7 +508,7 @@ void main() {
       await tap(tester, 'Services');
       expect(find.text('No services yet'), findsOneWidget);
       await tap(tester, 'Connect service');
-      expect(find.text('No services available yet'), findsOneWidget);
+      expect(find.text('No services available'), findsOneWidget);
     });
 
     testWidgets('add and delete a DNS record on a phone', (tester) async {

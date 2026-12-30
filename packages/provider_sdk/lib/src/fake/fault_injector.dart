@@ -83,6 +83,10 @@ class FaultInjector implements HttpClientAdapter {
   /// Changes the body of every answer of the server.
   String Function(String body)? rewrite;
 
+  /// Repeats the first answer, with its headers, for every later request.
+  bool repeatFirst = false;
+  (String, int, Map<String, List<String>>)? _first;
+
   /// Holds every request until it completes.
   Future<void>? gate;
 
@@ -113,6 +117,14 @@ class FaultInjector implements HttpClientAdapter {
           cancelFuture,
         );
         final change = rewrite;
+        if (repeatFirst) {
+          final (body, status, headers) = _first ??= (
+            await utf8.decodeStream(response.stream),
+            response.statusCode,
+            response.headers,
+          );
+          return ResponseBody.fromString(body, status, headers: headers);
+        }
         if (change == null) return response;
         final body = await utf8.decodeStream(response.stream);
         return ResponseBody.fromString(

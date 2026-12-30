@@ -40,7 +40,7 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  static const currentSchema = 2;
+  static const currentSchema = 3;
 
   @override
   int get schemaVersion => currentSchema;
@@ -54,6 +54,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(deviceSettings);
         await m.createTable(actionRecords);
       }
+      if (from < 3) await m.addColumn(deployments, deployments.name);
       final broken = await customSelect('PRAGMA foreign_key_check').get();
       if (broken.isNotEmpty) throw StateError('Broken references');
     }),

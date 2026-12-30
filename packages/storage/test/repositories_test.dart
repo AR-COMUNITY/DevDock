@@ -267,6 +267,107 @@ void main() {
     expect(activity, hasLength(4));
   });
 
+  group('runs of a repository', () {
+    late Workspace workspace;
+    late Project project;
+    late Resource repository;
+
+    setUp(() async {
+      workspace = await store.workspaces.create('Work');
+      project = await store.project(workspace, 'App');
+      final connection = await store.connect(workspace, provider: 'github');
+      await store.resources.upsertAll(connection.id, const [
+        RemoteResource(kind: 'repository', remoteId: '7', safeName: 'me/app'),
+      ]);
+      repository = (await store.resources.of(connection.id)).single;
+      await store.resources.bind(
+        Binding(
+          environmentId: project.defaultEnvironmentId!,
+          resourceId: repository.id,
+          role: 'source',
+        ),
+      );
+    });
+
+    SyncedBuild run(
+      String id,
+      RemoteStatus status,
+      int minutes, {
+      String name = 'CI',
+      String sha = 'aaaaaaa',
+    }) => SyncedBuild(
+      remoteId: id,
+      environment: null,
+      name: name,
+      sha: sha,
+      status: status,
+      startedAt: now.subtract(Duration(minutes: minutes)),
+    );
+
+    Future<EnvironmentData> sync(List<SyncedBuild> runs) async {
+      await store.deployments.sync(
+        repository.id,
+        provider: 'github',
+        builds: runs,
+      );
+      return (await store.data.watch(workspace.id).first).projects.single.main!;
+    }
+
+    test('are never live, and are not called a deployment', () async {
+      final main = await sync([run('1', RemoteStatus.passed, 5)]);
+      expect(main.latest!.status, RemoteStatus.passed);
+      expect(main.live, isNull);
+      final event = (await store.activity.watchIn(workspace.id).first).single;
+      expect(event.kind, ActivityKind.passed);
+      expect(event.title, 'App CI passed');
+      expect(event.subtitle, 'CI • aaaaaaa');
+    });
+
+    test('a green workflow does not hide a failed one', () async {
+      final main = await sync([
+        run('3', RemoteStatus.passed, 1, name: 'Lint'),
+        run('2', RemoteStatus.failed, 2),
+        // Fixed or replaced since: an older attempt and an older commit.
+        run('1', RemoteStatus.failed, 9, name: 'Lint'),
+        run('0', RemoteStatus.failed, 20, name: 'Docs', sha: 'bbbbbbb'),
+      ]);
+      expect(main.latest!.remoteId, '2');
+      final titles = (await store.activity.watchIn(workspace.id).first).map(
+        (e) => e.title,
+      );
+      expect(titles, ['App CI passed', 'App CI failed']);
+
+      final fixed = await sync([
+        run('4', RemoteStatus.passed, 0),
+        run('3', RemoteStatus.passed, 1, name: 'Lint'),
+        run('2', RemoteStatus.failed, 2),
+      ]);
+      expect(fixed.latest!.status, RemoteStatus.passed);
+    });
+
+    test('the same repository is found through another account', () async {
+      final other = await store.connect(
+        workspace,
+        provider: 'github',
+        account: 'colleague',
+      );
+      final gitlab = await store.connect(workspace, provider: 'gitlab');
+      for (final connection in [other, gitlab]) {
+        await store.resources.upsertAll(connection.id, const [
+          RemoteResource(kind: 'repository', remoteId: '7', safeName: 'me/app'),
+        ]);
+      }
+      Future<List<String>> users(Connection connection) async => [
+        for (final user in await store.resources.projectsUsingSame(
+          (await store.resources.of(connection.id)).single.id,
+        ))
+          user.name,
+      ];
+      expect(await users(other), ['App']);
+      expect(await users(gitlab), isEmpty);
+    });
+  });
+
   test('environments can be renamed and removed, except the last', () async {
     final workspace = await store.workspaces.create('Work');
     final project = await store.project(workspace, 'App');

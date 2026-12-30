@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 (String, StatusTone) _look(ActivityKind kind) => switch (kind) {
   ActivityKind.deployed => ('Succeeded', StatusTone.success),
+  ActivityKind.passed => ('Passed', StatusTone.success),
   ActivityKind.building => ('Building', StatusTone.building),
   ActivityKind.failed => ('Failed', StatusTone.error),
   ActivityKind.canceled => ('Canceled', StatusTone.neutral),

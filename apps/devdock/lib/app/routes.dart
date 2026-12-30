@@ -96,6 +96,12 @@ String? activityLocation(WorkspaceId workspace, ActivityEvent event) {
   )) {
     return deploymentLocation(workspace, project, environment, deployment);
   }
+  if ((event.projectId, event.environmentId) case (
+    final project?,
+    final environment?,
+  )) {
+    return projectLocation(workspace, project, environment);
+  }
   final connection = event.connectionId;
   if (connection == null) return null;
   final resource = event.resourceId;

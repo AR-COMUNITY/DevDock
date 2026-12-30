@@ -163,6 +163,21 @@ class ConnectionRepository {
     return ref == null ? null : _vault.read(SecretRef(ref));
   }
 
+  /// The provider refused the saved secret. It stays until the account is
+  /// connected again or disconnected. False when this was known before.
+  Future<bool> markRejected(ConnectionId id) async {
+    final changed =
+        await (_db.update(_db.connections)..where(
+              (c) =>
+                  c.id.equals(id.value) &
+                  c.state.equals(LinkState.connected.name),
+            ))
+            .write(
+              ConnectionsCompanion(state: Value(LinkState.needsRelink.name)),
+            );
+    return changed > 0;
+  }
+
   /// Deletes the local secret and keeps projects, resources and links.
   ///
   /// When the vault refuses, nothing changes and the error is rethrown: the

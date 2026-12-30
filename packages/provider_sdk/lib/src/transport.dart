@@ -64,11 +64,19 @@ final class TransportDeps {
 }
 
 final class ApiResponse {
-  const ApiResponse._(this.status, this._headers, this._body);
+  const ApiResponse._(
+    this.status,
+    this._headers,
+    this._body, {
+    this.isTruncated = false,
+  });
 
   final int status;
   final Map<String, List<String>> _headers;
   final Uint8List _body;
+
+  /// Only the end of a long text, see [ProviderTransport.readLinked].
+  final bool isTruncated;
 
   /// [name] in lower case.
   String? header(String name) => _headers[name]?.firstOrNull;
@@ -156,6 +164,36 @@ class ProviderTransport {
     );
   }
 
+  /// Reads a text that the provider hands out through a link to another host,
+  /// such as a log file. Of a long text only the last [maxBytes] are kept.
+  ///
+  /// The link may only lead to one of [hosts] or below it. It is followed once,
+  /// without the token and without any header of the provider.
+  Future<ApiResponse> readLinked(
+    RequestContext context,
+    List<String> path, {
+    required List<String> hosts,
+    int maxBytes = 1024 * 1024,
+  }) {
+    context.scope.ensureActive();
+    final work = _SharedRead();
+    work.start(
+      _read(
+        context.session,
+        _uri(path, const {}),
+        const {},
+        etagKey: null,
+        work: work,
+        link: (hosts: hosts, maxBytes: maxBytes),
+      ),
+    );
+    return work.join(
+      context.scope,
+      context.deadline.difference(_deps.clock.now()),
+      onUnused: () {},
+    );
+  }
+
   /// Sends one write, exactly once, for the account and the permission in
   /// [intent]. A redirect is never followed.
   Future<ApiResponse> write(
@@ -223,6 +261,7 @@ class ProviderTransport {
     Map<String, String> headers, {
     required String? etagKey,
     required _SharedRead work,
+    _Link? link,
   }) async {
     final account = _account(session);
     final cached = etagKey == null ? null : _etags[etagKey];
@@ -230,6 +269,7 @@ class ProviderTransport {
     var retries = 0;
     var redirects = 0;
     var renewed = false;
+    var isLinked = false;
     var secret = await _secret(session);
 
     Future<void> retryAfter(ProviderFailure failure, Duration wait) async {
@@ -243,16 +283,18 @@ class ProviderTransport {
       try {
         response = await account.lane.run(() async {
           await _waitForQuota(account, work);
-          return _send(
-            'GET',
-            uri,
-            secret,
-            headers: {
-              ...headers,
-              if (cached != null) 'if-none-match': cached.header('etag')!,
-            },
-            work: work,
-          );
+          return isLinked
+              ? _send('GET', uri, null, work: work, tail: link!.maxBytes)
+              : _send(
+                  'GET',
+                  uri,
+                  secret,
+                  headers: {
+                    ...headers,
+                    if (cached != null) 'if-none-match': cached.header('etag')!,
+                  },
+                  work: work,
+                );
         });
       } on _SendFailure catch (e) {
         final failure = ProviderFailure(e.kind);
@@ -261,6 +303,7 @@ class ProviderTransport {
             e.kind == ProviderErrorKind.unavailable;
         if (!again) throw failure;
         await retryAfter(failure, _backoff(retries));
+        (uri, isLinked) = (start, false);
         continue;
       }
 
@@ -269,8 +312,23 @@ class ProviderTransport {
         if (etagKey != null) _etags.keep(etagKey, response);
         return response;
       }
+      if (isLinked) {
+        // The link has run out, or the other host has a problem. Neither says
+        // anything about the account.
+        const failure = ProviderFailure(ProviderErrorKind.unavailable);
+        await retryAfter(failure, _backoff(retries));
+        (uri, isLinked) = (start, false);
+        continue;
+      }
       if (status == HttpStatus.notModified && cached != null) return cached;
       if (_isRedirect(status)) {
+        if (link != null) {
+          final target = _linkTarget(uri, response, link.hosts);
+          if (target != null) {
+            (uri, isLinked) = (target, true);
+            continue;
+          }
+        }
         uri = _redirect(uri, response, ++redirects);
         continue;
       }
@@ -319,6 +377,20 @@ class ProviderTransport {
     return target;
   }
 
+  /// Null for a redirect within the origin, which is followed as usual.
+  Uri? _linkTarget(Uri from, ApiResponse response, List<String> hosts) {
+    final location = Uri.tryParse(response.header('location') ?? '');
+    if (location == null) return null;
+    final target = from.resolveUri(location);
+    final isAllowed =
+        target.isScheme('https') &&
+        target.userInfo.isEmpty &&
+        target.port == 443 &&
+        target.origin != origin.origin &&
+        hosts.any((h) => target.host == h || target.host.endsWith('.$h'));
+    return isAllowed ? target : null;
+  }
+
   Future<String> _secret(SessionRef session) async {
     String? secret;
     try {
@@ -355,10 +427,11 @@ class ProviderTransport {
   Future<ApiResponse> _send(
     String method,
     Uri uri,
-    String secret, {
+    String? secret, {
     Map<String, String> headers = const {},
     Object? body,
     _SharedRead? work,
+    int? tail,
   }) async {
     final cancel = CancelToken();
     var timedOut = false;
@@ -383,25 +456,32 @@ class ProviderTransport {
           connectTimeout: _limits.connectTimeout,
           contentType: body == null ? null : Headers.jsonContentType,
           headers: {
-            'accept': 'application/json',
             'user-agent': 'DevDock',
-            ..._headers,
-            ...headers,
-            'authorization': 'Bearer $secret',
+            if (secret == null)
+              'accept': '*/*'
+            else ...{
+              'accept': 'application/json',
+              ..._headers,
+              ...headers,
+              'authorization': 'Bearer $secret',
+            },
           },
         ),
       );
-      final bytes = BytesBuilder(copy: false);
-      await for (final chunk in response.data!.stream) {
-        if (bytes.length + chunk.length > _limits.maxResponseBytes) {
-          throw const _SendFailure(ProviderErrorKind.invalidResponse);
-        }
-        bytes.add(chunk);
-      }
-      return ApiResponse._(response.statusCode ?? 0, {
-        for (final MapEntry(:key, :value) in response.headers.map.entries)
-          key.toLowerCase(): value,
-      }, bytes.takeBytes());
+      final status = response.statusCode ?? 0;
+      final (bytes, isTruncated) = await _readBody(
+        response.data!.stream,
+        tail: tail,
+      );
+      return ApiResponse._(
+        status,
+        {
+          for (final MapEntry(:key, :value) in response.headers.map.entries)
+            key.toLowerCase(): value,
+        },
+        bytes,
+        isTruncated: isTruncated,
+      );
     } on _SendFailure {
       rethrow;
     } catch (e) {
@@ -415,6 +495,35 @@ class ProviderTransport {
       timer.cancel();
       work?.onAbort = null;
     }
+  }
+
+  /// Everything, or only the last [tail] bytes of a text of any size.
+  Future<(Uint8List, bool)> _readBody(
+    Stream<Uint8List> stream, {
+    int? tail,
+  }) async {
+    final chunks = Queue<Uint8List>();
+    var kept = 0;
+    var total = 0;
+    final limit = tail == null ? _limits.maxResponseBytes : _maxLinkedBytes;
+    await for (final chunk in stream) {
+      total += chunk.length;
+      if (total > limit) {
+        throw const _SendFailure(ProviderErrorKind.invalidResponse);
+      }
+      chunks.add(chunk);
+      kept += chunk.length;
+      while (tail != null && kept - chunks.first.length >= tail) {
+        kept -= chunks.removeFirst().length;
+      }
+    }
+    final builder = BytesBuilder(copy: false);
+    chunks.forEach(builder.add);
+    var bytes = builder.takeBytes();
+    if (tail != null && bytes.length > tail) {
+      bytes = Uint8List.sublistView(bytes, bytes.length - tail);
+    }
+    return (bytes, bytes.length < total);
   }
 
   ProviderFailure _failureOf(_Account account, ApiResponse response) {
@@ -442,6 +551,9 @@ class ProviderTransport {
 
 final _headerSafe = RegExp(r'^[\x21-\x7E]+$');
 
+typedef _Link = ({List<String> hosts, int maxBytes});
+
+const _maxLinkedBytes = 64 * 1024 * 1024;
 const _defaultQuotaWait = Duration(minutes: 1);
 const _longestQuotaWait = Duration(hours: 1);
 

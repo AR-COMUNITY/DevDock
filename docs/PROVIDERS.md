@@ -36,7 +36,8 @@ Kontrak yang berlaku ada di `packages/provider_sdk`. Semua adapter baru:
 1. Menerima `TransportDeps` dan membuat `ProviderTransport` dengan satu origin HTTPS. Path ditulis per segmen.
 2. Memetakan JSON lewat `Json`. Field wajib yang hilang menjadi `invalidResponse`, status asing menjadi Unknown.
 3. Mengimplementasikan `DeploymentReader` atau `MutationPort` hanya bila didukung. Tulis hanya lewat `ProviderTransport.write`, yang meminta `ApprovedIntent`.
-4. Lulus `runProviderContract` dari `packages/provider_testing` dengan fixture miliknya. Contoh: `packages/provider_sdk/test/fake_contract_test.dart`.
+4. Lulus `runProviderContract` dari `packages/provider_testing` dengan fixture miliknya. Contoh: `packages/provider_sdk/test/fake_contract_test.dart`, dan `providers/github` untuk adapter nyata.
+5. Mengimplementasikan `RepositoryReader` bila punya kode sumber. Bagian yang tidak boleh dibaca dicatat di `denied`, bukan menggagalkan semuanya.
 
 ## Kesalahan dan refresh
 | Kondisi | Perilaku |

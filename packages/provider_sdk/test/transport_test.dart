@@ -47,6 +47,32 @@ class _Local implements HttpClientAdapter {
   void close({bool force = false}) => _io.close(force: force);
 }
 
+/// Answers with a link, and with a text behind it.
+class _Linked implements HttpClientAdapter {
+  final List<RequestOptions> requests = [];
+  String location = '';
+  int status = 200;
+  String body = '';
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final headers = {
+      'location': [location],
+    };
+    return options.uri.host == origin.host
+        ? ResponseBody.fromString('', 302, headers: headers)
+        : ResponseBody.fromString(body, status, headers: headers);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
   late FaultInjector http;
   late TestClock clock;
@@ -156,6 +182,73 @@ void main() {
       http.always = const Fault.status(302, headers: {'location': '/me'});
       await expectLater(me(), failsWith(ProviderErrorKind.invalidResponse));
       expect(http.requests, hasLength(4));
+    });
+  });
+
+  group('links', () {
+    const hosts = ['logs.invalid'];
+    final linked = _Linked();
+    late ProviderTransport links;
+
+    setUp(() {
+      linked
+        ..requests.clear()
+        ..location = 'https://a.logs.invalid/file?sig=x'
+        ..status = 200
+        ..body = 'one\ntwo';
+      links = build(linked);
+    });
+
+    Future<ApiResponse> read({int maxBytes = 100}) =>
+        links.readLinked(context(), ['log'], hosts: hosts, maxBytes: maxBytes);
+
+    test('are opened without the token', () async {
+      expect((await read()).text, 'one\ntwo');
+      expect(linked.requests, hasLength(2));
+      expect(linked.requests.first.headers['authorization'], isNotNull);
+      final link = linked.requests.last;
+      expect(
+        link.headers.keys.map((k) => k.toLowerCase()),
+        isNot(contains('authorization')),
+      );
+      expect('${link.headers}', isNot(contains(sentinel)));
+    });
+
+    test('keep only the end of a long text', () async {
+      linked.body = '${'x' * 5000}end';
+      final response = await read(maxBytes: 10);
+      expect(response.text, 'xxxxxxxend');
+      expect(response.isTruncated, isTrue);
+    });
+
+    for (final location in [
+      'https://logs.invalid.evil.invalid/file',
+      'https://evillogs.invalid/file',
+      'http://a.logs.invalid/file',
+      'https://user@a.logs.invalid/file',
+      'https://a.logs.invalid:8443/file',
+    ]) {
+      test('do not lead to $location', () async {
+        linked.location = location;
+        await expectLater(read(), failsWith(ProviderErrorKind.blockedOrigin));
+        expect(linked.requests, hasLength(1));
+      });
+    }
+
+    test('that fail are asked for again, and blame no account', () async {
+      linked.status = 403;
+      await expectLater(read(), failsWith(ProviderErrorKind.unavailable));
+      expect(
+        [for (final r in linked.requests) r.uri.host],
+        [
+          for (var i = 0; i < 3; i++) ...[origin.host, 'a.logs.invalid'],
+        ],
+      );
+    });
+
+    test('are not followed a second time', () async {
+      linked.status = 302;
+      await expectLater(read(), failsWith(ProviderErrorKind.unavailable));
     });
   });
 

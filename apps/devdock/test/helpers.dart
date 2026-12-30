@@ -1,13 +1,15 @@
 import 'package:devdock/app/app.dart';
 import 'package:devdock/app/app_environment.dart';
+import 'package:devdock/app/app_secrets.dart';
 import 'package:devdock/app/demo_environment.dart';
 import 'package:devdock/app/providers.dart';
 import 'package:devdock/app/shell/app_shell.dart';
 import 'package:devdock/features/backup/application/backup_files.dart';
 import 'package:devdock/features/lock/domain/device_auth.dart';
 import 'package:devdock_core/devdock_core.dart';
+import 'package:devdock_provider_sdk/devdock_provider_sdk.dart';
 import 'package:devdock_storage/devdock_storage.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,16 +40,27 @@ class FakeDevice {
   late final connections = ConnectionRepository(database, vault);
   late final settings = DeviceSettingsRepository(database);
 
+  /// Everything opened in the browser.
+  final List<Uri> links = [];
+  late final secrets = AppSecrets(connections);
+
   /// Like a fresh start of the app.
-  Future<AppEnvironment> start() => AppEnvironment.load(
-    mode: AppMode.live,
-    clock: clock,
-    idleClock: clock,
-    database: database,
-    vault: vault,
-    deviceAuth: auth,
-    backupFiles: files,
-  );
+  Future<AppEnvironment> start({ProviderRegistry? providers}) =>
+      AppEnvironment.load(
+        mode: AppMode.live,
+        clock: clock,
+        idleClock: clock,
+        database: database,
+        vault: vault,
+        deviceAuth: auth,
+        backupFiles: files,
+        secrets: secrets,
+        providers: providers,
+        openLink: (link) async {
+          links.add(link);
+          return true;
+        },
+      );
 }
 
 Future<AppEnvironment> emptyLive() => FakeDevice().start();
@@ -88,3 +101,26 @@ void goTo(WidgetTester tester, String location) =>
     containerOf(tester).read(routerProvider).go(location);
 
 final shell = find.byType(AppShell);
+
+/// Taps a text or a finder, wherever it is on the page.
+Future<void> tap(WidgetTester tester, Object target) async {
+  final finder = switch (target) {
+    final String text => find.text(text),
+    final Finder finder => finder,
+    _ => throw ArgumentError.value(target),
+  };
+  await tester.ensureVisible(finder.last);
+  await tester.pumpAndSettle();
+  await tester.tap(finder.last);
+  await tester.pumpAndSettle();
+}
+
+Finder field(String label) => find.descendant(
+  of: find.ancestor(
+    of: find.text(label),
+    matching: find.byType(MergeSemantics),
+  ),
+  matching: find.byType(TextField),
+);
+
+Finder menuOf(String name) => find.byTooltip('Actions for $name');

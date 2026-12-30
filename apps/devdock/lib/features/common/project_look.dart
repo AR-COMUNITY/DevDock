@@ -51,11 +51,20 @@ Widget projectAvatar(Project project, {double size = 48}) => ProjectAvatar(
 
 (String, StatusTone) statusLook(RemoteStatus? status) => switch (status) {
   RemoteStatus.ready => ('Ready', StatusTone.success),
+  RemoteStatus.passed => ('CI passed', StatusTone.success),
   RemoteStatus.building => ('Building', StatusTone.building),
   RemoteStatus.failed => ('Failed', StatusTone.error),
   RemoteStatus.canceled => ('Canceled', StatusTone.neutral),
   RemoteStatus.unknown => ('Unknown', StatusTone.neutral),
   null => ('No deployment', StatusTone.neutral),
+};
+
+/// Why a resource cannot be read, when asking again does not help.
+String? deniedLabel(ProviderErrorKind? kind) => switch (kind) {
+  ProviderErrorKind.forbidden => 'No access',
+  // GitHub also answers this when a token may not see a repository.
+  ProviderErrorKind.notFound => 'Not found',
+  _ => null,
 };
 
 ProviderKind? providerKind(String? id) => switch (id) {
@@ -114,10 +123,19 @@ ProjectSummary projectSummary(
   ProjectData data,
   TimeFormat time, {
   double avatarSize = 48,
+  ProviderErrorKind? denied,
 }) {
   final main = data.main;
   final latest = main?.latest;
-  final (status, tone) = statusLook(latest?.status);
+  // An old status would look as if it was still true.
+  final (status, tone) = switch (deniedLabel(denied)) {
+    final label? => (label, StatusTone.warning),
+    null when latest == null && main?.buildLink?.role == 'source' => (
+      'No CI runs',
+      StatusTone.neutral,
+    ),
+    null => statusLook(latest?.status),
+  };
   return ProjectSummary(
     name: data.project.name,
     avatar: projectAvatar(data.project, size: avatarSize),

@@ -39,6 +39,7 @@ Demo bisa dipakai penuh tanpa akun. Semua data palsu dan semua aksi berjalan di 
 | Ganti environment dan Back | Demo | Build tidak tercampur, Back naik satu halaman | `demo_test.dart`, `router_test.dart` |
 | Redeploy gagal, isi variabel, redeploy berhasil | Demo | Badge Live berpindah, nilai rahasia tidak ada di database | `demo_test.dart` |
 | 8 ukuran × 3 skala teks | Linux | Tanpa overflow | `layout_test.dart` |
+| CI `1d53c88` | GitHub Actions | Check, APK, Linux dan Windows lulus. Build macOS tidak berjalan karena GitHub tidak menyediakan runner | [Run](https://github.com/AR-COMUNITY/DevDock/actions/runs/52651653002) |
 | 16 golden | Linux | Lulus | [Review visual](PHASE-05-VISUAL.md) |
 
 ## Verifikasi visual dan provider

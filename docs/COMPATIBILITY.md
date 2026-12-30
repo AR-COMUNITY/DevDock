@@ -60,7 +60,7 @@ Versi adalah hasil resolusi bersama pada Flutter 3.50.4. Tautan paket: `https://
 | local_auth | 3.0.4 | 03 | ✓ | ✓ | ✗ | ✓ | Kompilasi saja, belum dicoba di perangkat |
 | path_provider, file_selector | 2.1.7, 1.1.0 | 03 | ✓ | ✓ | ✓ | ✓ | path_provider diuji di Linux, dialog berkas belum dicoba |
 | dio | 5.12.0 | 04 | ✓ | ✓ | ✓ | ✓ | Diuji di Linux dengan soket lokal, tanpa HTTPS ke provider |
-| url_launcher | 6.3.3 | 04 | ✓ | ✓ | ✓ | ✓ | Resolusi saja |
+| url_launcher | 6.3.3 | 06 | ✓ | ✓ | ✓ | ✓ | Kompilasi saja, belum dicoba di perangkat |
 | app_links | 7.2.2 | 06+ | ✓ | ✓ | ✓ | ✓ | Kompilasi saja |
 | dartssh2 | 4.6.0 | 10 | ✓ | ✓ | ✓ | ✓ | Kompilasi saja, **belum pasti** |
 | xterm | 4.0.0 | 10 | ✓ | ✓ | ✓ | ✓ | Render diuji, **belum pasti** |

@@ -114,7 +114,7 @@ class ProjectScreen extends ConsumerWidget {
               children: [
                 OfflineNotice(workspace),
                 if (build == null)
-                  const _NoDeployment(isMissing: true)
+                  _NoDeployment(scope, isMissing: true)
                 else
                   DeploymentDetails(scope, build),
               ],
@@ -393,6 +393,17 @@ class _Overview extends ConsumerWidget {
     final gap = SizedBox(height: compact ? AppSpacing.xxl : AppSpacing.lg);
 
     final resources = _resourcePanel(context, connected: compact && showLive);
+    final source = current.linkOf('source');
+    final hasRepository =
+        source != null &&
+        source.connection.state == LinkState.connected &&
+        ref
+                .read(remoteProvider)
+                .adapter<RepositoryReader>(source.connection.provider) !=
+            null;
+    final repository = hasRepository
+        ? _RepositoryPanel(remoteKey(scope.workspace, source.resource))
+        : null;
     final livePanel = showLive ? _LivePanel(scope, live) : null;
     final latestPanel = compact
         ? _LatestCompact(scope, showActions: showLive)
@@ -400,9 +411,12 @@ class _Overview extends ConsumerWidget {
     if (compact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: showLive
-            ? [livePanel!, gap, latestPanel, gap, resources]
-            : [resources, gap, latestPanel],
+        children: [
+          ...showLive
+              ? [livePanel!, gap, latestPanel, gap, resources]
+              : [resources, gap, latestPanel],
+          if (repository != null) ...[gap, repository],
+        ],
       );
     }
     final times = hasTimes
@@ -420,6 +434,7 @@ class _Overview extends ConsumerWidget {
               latestPanel,
               gap,
               resources,
+              if (repository != null) ...[gap, repository],
               if (times != null) ...[gap, times],
               gap,
               activity,
@@ -435,6 +450,7 @@ class _Overview extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   resources,
+                  if (repository != null) ...[gap, repository],
                   if (times != null) ...[gap, times],
                 ],
               ),
@@ -477,6 +493,73 @@ class _Overview extends ConsumerWidget {
               ResourceRow(scope, link, showMenu: !isCompact(context)),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// What the provider says about the code: branch, newest commit and open pull
+/// requests.
+class _RepositoryPanel extends ConsumerWidget {
+  const _RepositoryPanel(this.repository);
+
+  final RemoteKey repository;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final facts = ref.watch(repositoryProvider(repository));
+    return _Panel(
+      title: 'Repository',
+      child: AsyncPanel(
+        value: facts,
+        name: 'repository details',
+        isOffline: isOfflineError(facts.error),
+        skeleton: const SkeletonRows(count: 2),
+        onRetry: () => ref.invalidate(repositoryProvider(repository)),
+        builder: (synced) {
+          final facts = synced.value;
+          final pulls = facts.pullRequests;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PropertyRow(
+                icon: facts.isPrivate ? LucideIcons.lock : LucideIcons.globe,
+                label: 'Visibility',
+                value: [
+                  facts.isPrivate ? 'Private' : 'Public',
+                  if (facts.isArchived) 'Archived',
+                ].join(' • '),
+              ),
+              PropertyRow(
+                icon: LucideIcons.gitBranch,
+                label: 'Default branch',
+                value: facts.branch,
+                mono: true,
+              ),
+              PropertyRow(
+                icon: LucideIcons.gitCommitHorizontal,
+                label: 'Latest commit',
+                value: facts.isEmpty
+                    ? 'No commits yet'
+                    : facts.sha == null
+                    ? 'No permission'
+                    : [facts.sha, ?facts.message].join(' • '),
+              ),
+              PropertyRow(
+                icon: LucideIcons.gitPullRequest,
+                label: 'Open pull requests',
+                value: facts.denied.contains(RepositoryPart.pullRequests)
+                    ? 'No permission'
+                    : pulls.isEmpty
+                    ? 'None'
+                    : [
+                        '${pulls.length}${pulls.length < 30 ? '' : '+'}',
+                        pulls.first,
+                      ].join(' • '),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -565,16 +648,23 @@ class _LivePanel extends ConsumerWidget {
 }
 
 class _NoDeployment extends StatelessWidget {
-  const _NoDeployment({this.isMissing = false});
+  const _NoDeployment(this.scope, {this.isMissing = false});
 
+  final ProjectScope scope;
   final bool isMissing;
 
   @override
   Widget build(BuildContext context) => StateMessage(
-    icon: LucideIcons.rocket,
-    title: isMissing ? 'Deployment not found' : 'No deployment',
+    icon: scope.showsRuns ? LucideIcons.workflow : LucideIcons.rocket,
+    title: isMissing
+        ? 'Deployment not found'
+        : scope.showsRuns
+        ? 'No CI runs'
+        : 'No deployment',
     message: isMissing
         ? 'It is not part of this environment.'
+        : scope.showsRuns
+        ? 'Nothing ran on the default branch yet.'
         : 'Nothing was built for this environment yet.',
   );
 }
@@ -590,7 +680,7 @@ class _LatestCompact extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final build = scope.current.latest;
-    if (build == null) return const _NoDeployment();
+    if (build == null) return _NoDeployment(scope);
     final (status, tone) = statusLook(build.status);
     final provider = scope.current.buildLink!.connection.provider;
     final row = EntryRow(
@@ -615,7 +705,7 @@ class _LatestCompact extends ConsumerWidget {
       onTap: () => _openBuild(context, scope, build),
     );
     return _Panel(
-      title: 'Latest deployment',
+      title: scope.showsRuns ? 'Latest CI run' : 'Latest deployment',
       isList: !showActions,
       child: !showActions
           ? row
@@ -647,14 +737,14 @@ class _LatestWide extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final build = scope.current.latest;
-    if (build == null) return const _NoDeployment();
+    if (build == null) return _NoDeployment(scope);
     final link = scope.current.buildLink!;
     final (status, tone) = statusLook(build.status);
     final muted = context.text.bodyMedium?.copyWith(
       color: context.colors.secondary,
     );
     return _Panel(
-      title: 'Latest deployment',
+      title: scope.showsRuns ? 'Latest CI run' : 'Latest deployment',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -772,18 +862,18 @@ class _Deployments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final builds = scope.current.builds;
-    if (builds.isEmpty) return const _NoDeployment();
+    if (builds.isEmpty) return _NoDeployment(scope);
     if (isCompact(context)) return DeploymentList(scope);
     final build = selected == null
         ? builds.first
         : _find(scope.current, selected);
     final list = _Panel(
-      title: 'Deployments',
-      trailing: plural(builds.length, 'deployment'),
+      title: scope.showsRuns ? 'CI runs' : 'Deployments',
+      trailing: plural(builds.length, scope.showsRuns ? 'run' : 'deployment'),
       child: DeploymentList(scope, selected: build?.remoteId ?? ''),
     );
     final details = build == null
-        ? const _NoDeployment(isMissing: true)
+        ? _NoDeployment(scope, isMissing: true)
         : DeploymentPanel(scope, build);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -888,7 +978,7 @@ class _LogsState extends ConsumerState<_Logs> {
   Widget build(BuildContext context) {
     final builds = widget.scope.current.builds;
     final build = _find(widget.scope.current, _chosen) ?? builds.firstOrNull;
-    if (build == null) return const _NoDeployment();
+    if (build == null) return _NoDeployment(widget.scope);
     final time = watchTime(ref);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -903,6 +993,7 @@ class _LogsState extends ConsumerState<_Logs> {
               for (final build in builds)
                 build.remoteId: [
                   statusLook(build.status).$1,
+                  ?build.name,
                   ?build.sha,
                   time.ago(build.startedAt),
                 ].join(' • '),

@@ -70,6 +70,7 @@ final class ResourceRef {
     required this.kind,
     required this.remoteId,
     this.parentId,
+    this.name,
   });
 
   final String kind;
@@ -77,6 +78,10 @@ final class ResourceRef {
 
   /// Remote ID of the resource that holds this one, if any.
   final String? parentId;
+
+  /// Last known name, for providers that cannot look up an ID. Only a hint:
+  /// the adapter must check that the answer has [remoteId].
+  final String? name;
 }
 
 final class ResourceSnapshot {
@@ -109,6 +114,7 @@ final class Build {
   const Build({
     required this.remoteId,
     required this.status,
+    this.name,
     this.isLive,
     this.ref,
     this.sha,
@@ -120,6 +126,9 @@ final class Build {
 
   final String remoteId;
   final RemoteStatus status;
+
+  /// What ran, when one commit starts several, such as a workflow.
+  final String? name;
 
   /// Null when the provider does not tell which build is live.
   final bool? isLive;
@@ -133,6 +142,89 @@ final class Build {
 
   /// Null when the provider does not tell.
   final EnvironmentKind? environment;
+}
+
+final class Commit {
+  const Commit({required this.sha, this.message, this.time});
+
+  final String sha;
+
+  /// First line. Untrusted text.
+  final String? message;
+  final DateTime? time;
+}
+
+final class PullRequest {
+  const PullRequest({required this.number, required this.title, this.mergedAt});
+
+  final int number;
+
+  /// Untrusted text.
+  final String title;
+  final DateTime? mergedAt;
+}
+
+/// Something that happened in a repository.
+sealed class RepositoryEvent {
+  const RepositoryEvent(this.id, this.time);
+
+  /// Unique within the repository, so an event is recorded once.
+  final String id;
+  final DateTime time;
+}
+
+final class PushEvent extends RepositoryEvent {
+  const PushEvent(
+    super.id,
+    super.time, {
+    required this.branch,
+    required this.sha,
+  });
+
+  final String branch;
+  final String sha;
+}
+
+final class MergeEvent extends RepositoryEvent {
+  const MergeEvent(super.id, super.time, {required this.pullRequest});
+
+  final PullRequest pullRequest;
+}
+
+/// Parts that a token may not be allowed to read.
+enum RepositoryPart { commits, pullRequests }
+
+final class RepositoryOverview {
+  const RepositoryOverview({
+    required this.resource,
+    required this.defaultBranch,
+    required this.isPrivate,
+    required this.fetchedAt,
+    this.isArchived = false,
+    this.isEmpty = false,
+    this.head,
+    this.openPullRequests = const [],
+    this.events = const [],
+    this.denied = const {},
+  });
+
+  /// With the current name.
+  final RemoteResource resource;
+  final String defaultBranch;
+  final bool isPrivate;
+  final bool isArchived;
+
+  /// Has no commit yet.
+  final bool isEmpty;
+
+  /// Newest commit on [defaultBranch].
+  final Commit? head;
+
+  /// Newest first, one page.
+  final List<PullRequest> openPullRequests;
+  final List<RepositoryEvent> events;
+  final Set<RepositoryPart> denied;
+  final DateTime fetchedAt;
 }
 
 final class DnsRecord {

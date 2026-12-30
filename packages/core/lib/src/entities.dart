@@ -140,14 +140,29 @@ final class RemoteResource {
     required this.kind,
     required this.remoteId,
     required this.safeName,
+    this.ownerId,
+    this.ownerName,
   });
 
   final String kind;
   final String remoteId;
   final String safeName;
+
+  /// Person or organization it belongs to, when one account can see several.
+  final String? ownerId;
+  final String? ownerName;
 }
 
-enum RemoteStatus { ready, building, failed, canceled, unknown }
+enum RemoteStatus {
+  ready,
+
+  /// All checks succeeded. Says nothing about what visitors see.
+  passed,
+  building,
+  failed,
+  canceled,
+  unknown,
+}
 
 /// One build of a resource, as last seen.
 final class Deployment {
@@ -157,6 +172,7 @@ final class Deployment {
     required this.status,
     required this.isLive,
     required this.startedAt,
+    this.name,
     this.ref,
     this.sha,
     this.message,
@@ -170,6 +186,9 @@ final class Deployment {
   /// Serves visitors now. The latest build can be another one.
   final bool isLive;
   final DateTime startedAt;
+
+  /// What ran, when one commit starts several, such as a workflow.
+  final String? name;
   final String? ref;
   final String? sha;
   final String? message;

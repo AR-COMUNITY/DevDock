@@ -53,6 +53,29 @@ bool _canWrite(WidgetRef ref, ProjectScope scope) =>
     scope.current.buildLink?.connection.state == LinkState.connected &&
     !ref.watch(syncProvider(scope.workspace)).isOffline;
 
+/// GitHub runs are only read here, so the way to act on one is its page there.
+Widget? _openRunButton(
+  BuildContext context,
+  WidgetRef ref,
+  ProjectScope scope,
+  Deployment build,
+) {
+  final link = scope.current.buildLink!;
+  if (build.name == null || link.connection.provider != 'github') return null;
+  return OutlinedButton.icon(
+    onPressed: () => openLink(
+      context,
+      ref,
+      Uri.https(
+        'github.com',
+        '/${link.resource.safeName}/actions/runs/${build.remoteId}',
+      ),
+    ),
+    icon: const Icon(LucideIcons.externalLink),
+    label: const Text('Open on GitHub'),
+  );
+}
+
 Widget _redeployButton(
   BuildContext context,
   WidgetRef ref,
@@ -198,6 +221,8 @@ class DeploymentList extends ConsumerWidget {
                           const ProviderMark(ProviderKind.github, size: 18),
                           repository,
                         ),
+                      if (build.name case final name?)
+                        part(const Icon(LucideIcons.workflow, size: 16), name),
                       if (build.ref != null)
                         part(
                           const Icon(LucideIcons.gitBranch, size: 16),
@@ -239,7 +264,12 @@ class DeploymentPanel extends ConsumerWidget {
       color: context.colors.secondary,
     );
     final (_, tone) = statusLook(deployment.status);
+    final openRun = _openRunButton(context, ref, scope, deployment);
     final title = switch (deployment.status) {
+      RemoteStatus.passed => 'CI passed',
+      RemoteStatus.failed when openRun != null => 'CI failed',
+      RemoteStatus.canceled when openRun != null => 'CI canceled',
+      RemoteStatus.building when openRun != null => 'CI running',
       RemoteStatus.failed => 'Build failed',
       RemoteStatus.building => 'Building',
       RemoteStatus.canceled => 'Build canceled',
@@ -281,11 +311,13 @@ class DeploymentPanel extends ConsumerWidget {
               Wrap(
                 spacing: AppSpacing.md,
                 runSpacing: AppSpacing.sm,
-                children: [
-                  if (deployment.status == RemoteStatus.failed)
-                    _variablesButton(context, ref, scope, deployment),
-                  _redeployButton(context, ref, scope, deployment),
-                ],
+                children: openRun != null
+                    ? [openRun]
+                    : [
+                        if (deployment.status == RemoteStatus.failed)
+                          _variablesButton(context, ref, scope, deployment),
+                        _redeployButton(context, ref, scope, deployment),
+                      ],
               ),
             ],
           ),
@@ -307,7 +339,10 @@ class DeploymentPanel extends ConsumerWidget {
                         providerLabel(link.connection.provider),
                         style: context.text.titleSmall,
                       ),
-                      Text(scope.environment.name, style: muted),
+                      Text(
+                        deployment.name ?? scope.environment.name,
+                        style: muted,
+                      ),
                     ],
                   ),
                 ],
@@ -360,7 +395,7 @@ class DeploymentPanel extends ConsumerWidget {
                 ('Commit', LucideIcons.code, deployment.sha ?? 'Unknown'),
                 ('Duration', LucideIcons.clock, _durationText(deployment)),
                 (
-                  'Deployed',
+                  openRun == null ? 'Deployed' : 'Started',
                   LucideIcons.calendar,
                   time.ago(deployment.startedAt),
                 ),
@@ -446,6 +481,7 @@ class DeploymentDetails extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final time = watchTime(ref);
     final link = scope.current.buildLink!;
+    final openRun = _openRunButton(context, ref, scope, deployment);
     final isFailed = deployment.status == RemoteStatus.failed;
     final (status, tone) = statusLook(deployment.status);
     final muted = context.text.bodyMedium?.copyWith(
@@ -490,7 +526,7 @@ class DeploymentDetails extends ConsumerWidget {
                         ),
                         if (isFailed)
                           StatusBadge(
-                            label: scope.environment.name,
+                            label: deployment.name ?? scope.environment.name,
                             // The environment itself still runs.
                             tone: scope.current.live == null
                                 ? StatusTone.neutral
@@ -513,9 +549,11 @@ class DeploymentDetails extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               if (!isFailed)
                 PropertyRow(
-                  icon: LucideIcons.layers,
-                  label: 'Environment',
-                  value: scope.environment.name,
+                  icon: deployment.name == null
+                      ? LucideIcons.layers
+                      : LucideIcons.workflow,
+                  label: deployment.name == null ? 'Environment' : 'Workflow',
+                  value: deployment.name ?? scope.environment.name,
                 ),
               PropertyRow(
                 icon: LucideIcons.gitBranch,
@@ -538,7 +576,9 @@ class DeploymentDetails extends ConsumerWidget {
               if (isFailed)
                 PropertyRow(
                   icon: LucideIcons.box,
-                  label: deployment.remoteId == scope.current.latest?.remoteId
+                  label: openRun != null
+                      ? 'Run'
+                      : deployment.remoteId == scope.current.latest?.remoteId
                       ? 'Latest build'
                       : 'Build',
                   value: '$status ${time.ago(deployment.startedAt)}',
@@ -550,12 +590,15 @@ class DeploymentDetails extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
         BuildLogSection(logKey(scope, deployment)),
         const SizedBox(height: AppSpacing.xl),
-        ActionPair(
-          first: isFailed
-              ? _variablesButton(context, ref, scope, deployment)
-              : visitSiteButton(context, ref, scope.host),
-          second: _redeployButton(context, ref, scope, deployment),
-        ),
+        if (openRun != null)
+          openRun
+        else
+          ActionPair(
+            first: isFailed
+                ? _variablesButton(context, ref, scope, deployment)
+                : visitSiteButton(context, ref, scope.host),
+            second: _redeployButton(context, ref, scope, deployment),
+          ),
       ],
     );
   }

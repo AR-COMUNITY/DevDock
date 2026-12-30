@@ -105,4 +105,21 @@ void main() {
     expect(await store.connections.readSecret(connection.id), isNull);
     expect(await store.connections.projectsUsing(connection.id), hasLength(1));
   });
+
+  test('a refused secret asks for a new one and is replaced by it', () async {
+    final store = Store();
+    addTearDown(store.db.close);
+    final workspace = await store.workspaces.create('Work');
+    final connection = await store.connect(workspace);
+    expect(await store.connections.markRejected(connection.id), isTrue);
+    expect(await store.connections.markRejected(connection.id), isFalse);
+    final waiting =
+        (await store.connections.watchIn(workspace.id).first).single;
+    expect(waiting.state, LinkState.needsRelink);
+
+    final again = await store.connect(workspace);
+    expect(again.id, connection.id);
+    expect(again.state, LinkState.connected);
+    expect(await store.vault.refs(), hasLength(1));
+  });
 }

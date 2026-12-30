@@ -36,6 +36,7 @@ final class ProviderContract {
     required this.target,
     this.scopeId = '',
     this.pageSize = 2,
+    this.linkHosts = const {},
     this.write,
   });
 
@@ -51,6 +52,9 @@ final class ProviderContract {
   final ResourceRef target;
   final String scopeId;
   final int pageSize;
+
+  /// Hosts of short-lived links, which must be opened without the token.
+  final Set<String> linkHosts;
 
   /// Required when the adapter implements [MutationPort].
   final ContractWrite? write;
@@ -110,6 +114,11 @@ void runProviderContract(String name, ProviderContract contract) => group(
       'capabilities': () => adapter.capabilities(context()),
       'discover': () => adapter.discover(context(), const PageQuery()),
       'refresh': () => adapter.refresh(context(), contract.target),
+      'repository': () async {
+        if (adapter case final RepositoryReader reader) {
+          await reader.repository(context(), contract.target);
+        }
+      },
       'history and logs': () async {
         final reader = adapter;
         if (reader is! DeploymentReader) return;
@@ -146,7 +155,7 @@ void runProviderContract(String name, ProviderContract contract) => group(
     });
 
     test('ignores unknown fields and repeated entries', () async {
-      http.rewrite = (body) => jsonEncode(_disturb(jsonDecode(body)));
+      http.rewrite = _disturbBody;
       final all = await discoverAll();
       expect(all.items, hasLength(contract.resourceIds.length));
       expect(idsOf(all), contract.resourceIds);
@@ -156,8 +165,7 @@ void runProviderContract(String name, ProviderContract contract) => group(
     });
 
     test('stops when a cursor comes back', () async {
-      String? first;
-      http.rewrite = (body) => first ??= body;
+      http.repeatFirst = true;
       final all = await discoverAll();
       expect(all.end, PagesEnd.cursorLoop);
       expect(http.requests.length, lessThan(5));
@@ -168,8 +176,13 @@ void runProviderContract(String name, ProviderContract contract) => group(
         await read();
         for (final request in http.requests) {
           expect(request.isWrite, isFalse);
-          expect(request.uri.origin, contract.origin.origin);
           expect('${request.uri}', isNot(contains(sentinel)));
+          if (contract.linkHosts.contains(request.uri.host)) {
+            expect('${request.headers}', isNot(contains(sentinel)));
+            expect(request.headers, isNot(contains('authorization')));
+            continue;
+          }
+          expect(request.uri.origin, contract.origin.origin);
           expect(request.headers['authorization'], contains(sentinel));
         }
       });
@@ -237,7 +250,8 @@ void runProviderContract(String name, ProviderContract contract) => group(
 
     test('sends nothing after the scope has ended', () async {
       scope.cancel();
-      for (final read in reads.values) {
+      for (final MapEntry(key: name, value: read) in reads.entries) {
+        if (name == 'repository' && adapter is! RepositoryReader) continue;
         await expectLater(read(), _failsWith(ProviderErrorKind.canceled));
       }
       expect(http.requests, isEmpty);
@@ -364,6 +378,15 @@ void runProviderContract(String name, ProviderContract contract) => group(
 
 Matcher _failsWith(ProviderErrorKind kind) =>
     throwsA(isA<ProviderFailure>().having((e) => e.kind, 'kind', kind));
+
+/// Leaves alone what is not JSON, such as a log or an empty answer.
+String _disturbBody(String body) {
+  try {
+    return jsonEncode(_disturb(jsonDecode(body)));
+  } on FormatException {
+    return body;
+  }
+}
 
 /// Adds a field to every object and repeats the first object of every list.
 Object? _disturb(Object? json) => switch (json) {

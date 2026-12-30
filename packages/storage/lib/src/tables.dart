@@ -149,6 +149,8 @@ class Deployments extends Table {
   TextColumn get resourceId =>
       text().references(Resources, #id, onDelete: KeyAction.cascade)();
   TextColumn get remoteId => text()();
+
+  /// Null for runs of a repository, which belong to no environment.
   TextColumn get environmentId => text().nullable().references(
     Environments,
     #id,
@@ -161,6 +163,9 @@ class Deployments extends Table {
   BoolColumn get isLive => boolean().withDefault(const Constant(false))();
   IntColumn get startedAt => integer().map(const UtcConverter())();
   IntColumn get durationMs => integer().nullable()();
+
+  /// Added in schema version 3.
+  TextColumn get name => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {resourceId, remoteId};

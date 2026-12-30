@@ -6,14 +6,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shows the address of a site. The app does not open a browser yet, and the
-/// demo never will, because its sites do not exist.
-Future<void> showSite(BuildContext context, WidgetRef ref, String host) {
-  final url = 'https://$host';
-  final isDemo = ref.read(appEnvironmentProvider).isDemo;
-  return showAppOverlay<void>(
+Future<void> showSite(BuildContext context, WidgetRef ref, String host) =>
+    openLink(context, ref, Uri.parse('https://$host'), title: 'Visit site');
+
+/// Opens [link] in the browser. Shows the address when that is not possible,
+/// and always in the demo, because its sites do not exist.
+Future<void> openLink(
+  BuildContext context,
+  WidgetRef ref,
+  Uri link, {
+  String title = 'Open link',
+}) async {
+  final environment = ref.read(appEnvironmentProvider);
+  if (await environment.openLink?.call(link) ?? false) return;
+  if (!context.mounted) return;
+  final url = '$link';
+  final isDemo = environment.isDemo;
+  await showAppOverlay<void>(
     context,
-    title: 'Visit site',
+    title: title,
     builder: (context) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -7,3 +7,4 @@ environment:
 workspace:
   - apps/*
   - packages/*
+  - providers/*

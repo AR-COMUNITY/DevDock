@@ -1,4 +1,5 @@
 import 'package:devdock/app/app_environment.dart';
+import 'package:devdock/app/app_secrets.dart';
 import 'package:devdock/features/backup/application/backup_files.dart';
 import 'package:devdock/features/lock/domain/device_auth.dart';
 import 'package:devdock_core/demo.dart';
@@ -24,7 +25,11 @@ Future<AppEnvironment> createDemoEnvironment({
   final database = AppDatabase.memory();
   final vault = MemoryVault();
   await seedDemo(database, data);
-  final secrets = DemoSecrets(ConnectionRepository(database, vault));
+  // Stands in for signing in: a token only names one of the demo accounts.
+  final secrets = AppSecrets(
+    ConnectionRepository(database, vault),
+    fallback: 'main',
+  );
   final server = _DemoServer(data);
   final http = wrapHttp?.call(server) ?? server;
   return AppEnvironment.load(
@@ -35,6 +40,7 @@ Future<AppEnvironment> createDemoEnvironment({
     deviceAuth: FakeDeviceAuth(),
     backupFiles: MemoryBackupFiles(),
     utcOffset: data.utcOffset,
+    secrets: secrets,
     providers: ProviderRegistry([
       for (final provider in DemoData.providerNames.keys)
         FakeProvider(
@@ -43,30 +49,6 @@ Future<AppEnvironment> createDemoEnvironment({
         ),
     ]),
   );
-}
-
-/// Stands in for signing in: the token only names one of the demo accounts.
-class DemoSecrets implements SecretResolver {
-  DemoSecrets(this._connections);
-
-  static const _pending = 'pending-';
-  static const _main = 'main';
-
-  final ConnectionRepository _connections;
-
-  /// An account that is being connected and has no saved secret yet.
-  static ConnectionId pending(String account) =>
-      ConnectionId('$_pending$account');
-
-  @override
-  Future<String?> resolve(SessionRef session) async {
-    final id = session.value;
-    if (id.startsWith(_pending)) return id.substring(_pending.length);
-    return await _connections.readSecret(ConnectionId(id)) ?? _main;
-  }
-
-  @override
-  Future<String?> renew(SessionRef session) async => null;
 }
 
 /// Sends each request to the fake server of its provider and account.

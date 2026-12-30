@@ -2945,6 +2945,15 @@ class $DeploymentsTable extends Deployments
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     resourceId,
@@ -2957,6 +2966,7 @@ class $DeploymentsTable extends Deployments
     isLive,
     startedAt,
     durationMs,
+    name,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3033,6 +3043,12 @@ class $DeploymentsTable extends Deployments
         durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
       );
     }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
     return context;
   }
 
@@ -3084,6 +3100,10 @@ class $DeploymentsTable extends Deployments
         DriftSqlType.int,
         data['${effectivePrefix}duration_ms'],
       ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
     );
   }
 
@@ -3099,6 +3119,8 @@ class $DeploymentsTable extends Deployments
 class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
   final String resourceId;
   final String remoteId;
+
+  /// Null for runs of a repository, which belong to no environment.
   final String? environmentId;
   final String? ref;
   final String? sha;
@@ -3107,6 +3129,9 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
   final bool isLive;
   final DateTime startedAt;
   final int? durationMs;
+
+  /// Added in schema version 3.
+  final String? name;
   const DeploymentRow({
     required this.resourceId,
     required this.remoteId,
@@ -3118,6 +3143,7 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
     required this.isLive,
     required this.startedAt,
     this.durationMs,
+    this.name,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3146,6 +3172,9 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
     if (!nullToAbsent || durationMs != null) {
       map['duration_ms'] = Variable<int>(durationMs);
     }
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
     return map;
   }
 
@@ -3167,6 +3196,7 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
       durationMs: durationMs == null && nullToAbsent
           ? const Value.absent()
           : Value(durationMs),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
     );
   }
 
@@ -3186,6 +3216,7 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
       isLive: serializer.fromJson<bool>(json['isLive']),
       startedAt: serializer.fromJson<DateTime>(json['startedAt']),
       durationMs: serializer.fromJson<int?>(json['durationMs']),
+      name: serializer.fromJson<String?>(json['name']),
     );
   }
   @override
@@ -3202,6 +3233,7 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
       'isLive': serializer.toJson<bool>(isLive),
       'startedAt': serializer.toJson<DateTime>(startedAt),
       'durationMs': serializer.toJson<int?>(durationMs),
+      'name': serializer.toJson<String?>(name),
     };
   }
 
@@ -3216,6 +3248,7 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
     bool? isLive,
     DateTime? startedAt,
     Value<int?> durationMs = const Value.absent(),
+    Value<String?> name = const Value.absent(),
   }) => DeploymentRow(
     resourceId: resourceId ?? this.resourceId,
     remoteId: remoteId ?? this.remoteId,
@@ -3229,6 +3262,7 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
     isLive: isLive ?? this.isLive,
     startedAt: startedAt ?? this.startedAt,
     durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    name: name.present ? name.value : this.name,
   );
   DeploymentRow copyWithCompanion(DeploymentsCompanion data) {
     return DeploymentRow(
@@ -3248,6 +3282,7 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
       durationMs: data.durationMs.present
           ? data.durationMs.value
           : this.durationMs,
+      name: data.name.present ? data.name.value : this.name,
     );
   }
 
@@ -3263,7 +3298,8 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
           ..write('state: $state, ')
           ..write('isLive: $isLive, ')
           ..write('startedAt: $startedAt, ')
-          ..write('durationMs: $durationMs')
+          ..write('durationMs: $durationMs, ')
+          ..write('name: $name')
           ..write(')'))
         .toString();
   }
@@ -3280,6 +3316,7 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
     isLive,
     startedAt,
     durationMs,
+    name,
   );
   @override
   bool operator ==(Object other) =>
@@ -3294,7 +3331,8 @@ class DeploymentRow extends DataClass implements Insertable<DeploymentRow> {
           other.state == this.state &&
           other.isLive == this.isLive &&
           other.startedAt == this.startedAt &&
-          other.durationMs == this.durationMs);
+          other.durationMs == this.durationMs &&
+          other.name == this.name);
 }
 
 class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
@@ -3308,6 +3346,7 @@ class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
   final Value<bool> isLive;
   final Value<DateTime> startedAt;
   final Value<int?> durationMs;
+  final Value<String?> name;
   final Value<int> rowid;
   const DeploymentsCompanion({
     this.resourceId = const Value.absent(),
@@ -3320,6 +3359,7 @@ class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
     this.isLive = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.durationMs = const Value.absent(),
+    this.name = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DeploymentsCompanion.insert({
@@ -3333,6 +3373,7 @@ class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
     this.isLive = const Value.absent(),
     required DateTime startedAt,
     this.durationMs = const Value.absent(),
+    this.name = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : resourceId = Value(resourceId),
        remoteId = Value(remoteId),
@@ -3349,6 +3390,7 @@ class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
     Expression<bool>? isLive,
     Expression<int>? startedAt,
     Expression<int>? durationMs,
+    Expression<String>? name,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3362,6 +3404,7 @@ class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
       if (isLive != null) 'is_live': isLive,
       if (startedAt != null) 'started_at': startedAt,
       if (durationMs != null) 'duration_ms': durationMs,
+      if (name != null) 'name': name,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3377,6 +3420,7 @@ class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
     Value<bool>? isLive,
     Value<DateTime>? startedAt,
     Value<int?>? durationMs,
+    Value<String?>? name,
     Value<int>? rowid,
   }) {
     return DeploymentsCompanion(
@@ -3390,6 +3434,7 @@ class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
       isLive: isLive ?? this.isLive,
       startedAt: startedAt ?? this.startedAt,
       durationMs: durationMs ?? this.durationMs,
+      name: name ?? this.name,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3429,6 +3474,9 @@ class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
     if (durationMs.present) {
       map['duration_ms'] = Variable<int>(durationMs.value);
     }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3448,6 +3496,7 @@ class DeploymentsCompanion extends UpdateCompanion<DeploymentRow> {
           ..write('isLive: $isLive, ')
           ..write('startedAt: $startedAt, ')
           ..write('durationMs: $durationMs, ')
+          ..write('name: $name, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8892,6 +8941,7 @@ typedef $$DeploymentsTableCreateCompanionBuilder =
       Value<bool> isLive,
       required DateTime startedAt,
       Value<int?> durationMs,
+      Value<String?> name,
       Value<int> rowid,
     });
 typedef $$DeploymentsTableUpdateCompanionBuilder =
@@ -8906,6 +8956,7 @@ typedef $$DeploymentsTableUpdateCompanionBuilder =
       Value<bool> isLive,
       Value<DateTime> startedAt,
       Value<int?> durationMs,
+      Value<String?> name,
       Value<int> rowid,
     });
 
@@ -8996,6 +9047,11 @@ class $$DeploymentsTableFilterComposer
 
   ColumnFilters<int> get durationMs => $composableBuilder(
     column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9095,6 +9151,11 @@ class $$DeploymentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ResourcesTableOrderingComposer get resourceId {
     final $$ResourcesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9176,6 +9237,9 @@ class $$DeploymentsTableAnnotationComposer
     column: $table.durationMs,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
 
   $$ResourcesTableAnnotationComposer get resourceId {
     final $$ResourcesTableAnnotationComposer composer = $composerBuilder(
@@ -9262,6 +9326,7 @@ class $$DeploymentsTableTableManager
                 Value<bool> isLive = const Value.absent(),
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
+                Value<String?> name = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DeploymentsCompanion(
                 resourceId: resourceId,
@@ -9274,6 +9339,7 @@ class $$DeploymentsTableTableManager
                 isLive: isLive,
                 startedAt: startedAt,
                 durationMs: durationMs,
+                name: name,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9288,6 +9354,7 @@ class $$DeploymentsTableTableManager
                 Value<bool> isLive = const Value.absent(),
                 required DateTime startedAt,
                 Value<int?> durationMs = const Value.absent(),
+                Value<String?> name = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DeploymentsCompanion.insert(
                 resourceId: resourceId,
@@ -9300,6 +9367,7 @@ class $$DeploymentsTableTableManager
                 isLive: isLive,
                 startedAt: startedAt,
                 durationMs: durationMs,
+                name: name,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

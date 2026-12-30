@@ -11,6 +11,7 @@ final class SyncedBuild {
     required this.status,
     required this.startedAt,
     this.isLive = false,
+    this.name,
     this.ref,
     this.sha,
     this.message,
@@ -18,10 +19,14 @@ final class SyncedBuild {
   });
 
   final String remoteId;
-  final EnvironmentKind environment;
+
+  /// Null for a run of a repository: it belongs to the code and to no
+  /// environment.
+  final EnvironmentKind? environment;
   final RemoteStatus status;
   final DateTime startedAt;
   final bool isLive;
+  final String? name;
   final String? ref;
   final String? sha;
   final String? message;
@@ -37,7 +42,8 @@ class DeploymentRepository {
   /// Stores the newest page of builds of [resource]. Builds that are missing
   /// in [builds] stay, because a page never proves that one is gone.
   ///
-  /// The newest build of each linked environment gets an activity entry.
+  /// The newest build of each linked environment gets an activity entry, and so
+  /// does the newest run of each workflow.
   Future<void> sync(
     ResourceId resource, {
     required String provider,
@@ -64,7 +70,24 @@ class DeploymentRepository {
             )
             .get();
 
-    for (final kind in {for (final build in builds) build.environment}) {
+    final runs = [
+      for (final build in builds)
+        if (build.environment == null) build,
+    ]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    for (final run in runs) {
+      await _save(resource, run, null);
+    }
+    final newest = <String?, SyncedBuild>{};
+    for (final run in runs) {
+      if (run.sha == runs.first.sha) newest.putIfAbsent(run.name, () => run);
+    }
+    for (final run in newest.values) {
+      for (final (environment, project) in linked) {
+        await _record(run, provider, environment, project);
+      }
+    }
+
+    for (final kind in {for (final build in builds) ?build.environment}) {
       final targets = [
         for (final (environment, project) in linked)
           if (environment.kind == kind.name) (environment, project),
@@ -85,23 +108,8 @@ class DeploymentRepository {
             .write(const DeploymentsCompanion(isLive: Value(false)));
       }
       for (final build in own) {
-        await _db
-            .into(_db.deployments)
-            .insertOnConflictUpdate(
-              DeploymentsCompanion.insert(
-                resourceId: resource.value,
-                remoteId: build.remoteId,
-                // Other projects with the same resource find it by kind.
-                environmentId: Value(targets.first.$1.id),
-                ref: Value(build.ref),
-                sha: Value(build.sha),
-                message: Value(build.message),
-                state: build.status.name,
-                isLive: Value(build.isLive),
-                startedAt: build.startedAt,
-                durationMs: Value(build.duration?.inMilliseconds),
-              ),
-            );
+        // Other projects with the same resource find it by kind.
+        await _save(resource, build, targets.first.$1.id);
       }
       for (final (environment, project) in targets) {
         await _record(own.first, provider, environment, project);
@@ -109,13 +117,43 @@ class DeploymentRepository {
     }
   });
 
+  Future<void> _save(
+    ResourceId resource,
+    SyncedBuild build,
+    String? environment,
+  ) => _db
+      .into(_db.deployments)
+      .insertOnConflictUpdate(
+        DeploymentsCompanion.insert(
+          resourceId: resource.value,
+          remoteId: build.remoteId,
+          environmentId: Value(environment),
+          name: Value(build.name),
+          ref: Value(build.ref),
+          sha: Value(build.sha),
+          message: Value(build.message),
+          state: build.status.name,
+          isLive: Value(build.isLive),
+          startedAt: build.startedAt,
+          durationMs: Value(build.duration?.inMilliseconds),
+        ),
+      );
+
   Future<void> _record(
     SyncedBuild build,
     String provider,
     EnvironmentRow environment,
     ProjectRow project,
   ) async {
+    final isRun = build.environment == null;
     final (kind, text) = switch (build.status) {
+      RemoteStatus.passed => (ActivityKind.passed, 'CI passed'),
+      RemoteStatus.building when isRun => (ActivityKind.building, 'CI started'),
+      RemoteStatus.failed when isRun => (ActivityKind.failed, 'CI failed'),
+      RemoteStatus.canceled when isRun => (
+        ActivityKind.canceled,
+        'CI canceled',
+      ),
       RemoteStatus.ready => (ActivityKind.deployed, 'deployed'),
       RemoteStatus.building => (ActivityKind.building, 'build started'),
       RemoteStatus.failed => (ActivityKind.failed, 'build failed'),
@@ -130,7 +168,10 @@ class DeploymentRepository {
         time: build.startedAt,
         kind: kind,
         title: '${project.name} $text',
-        subtitle: [environment.name, ?build.sha].join(' • '),
+        subtitle: [
+          isRun ? build.name : environment.name,
+          ?build.sha,
+        ].nonNulls.join(' • '),
         provider: provider,
         projectId: ProjectId(project.id),
         environmentId: EnvironmentId(environment.id),

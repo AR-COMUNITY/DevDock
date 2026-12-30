@@ -5,6 +5,9 @@ import 'package:drift/drift.dart';
 
 enum ActivityKind {
   deployed,
+
+  /// Checks succeeded. Not a deployment that visitors see.
+  passed,
   building,
   failed,
   canceled,
@@ -16,7 +19,7 @@ enum ActivityKind {
   change;
 
   bool get isDeployment => switch (this) {
-    deployed || building || failed || canceled => true,
+    deployed || passed || building || failed || canceled => true,
     alert || change => false,
   };
 

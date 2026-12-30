@@ -48,6 +48,9 @@ class ResourceRow extends ConsumerWidget {
               value.isOffline ? StatusTone.neutral : statusLook(value.value).$2,
             ),
             AsyncValue(isLoading: true) => ('Checking', StatusTone.neutral),
+            AsyncValue(error: ProviderFailure(:final kind))
+                when deniedLabel(kind) != null =>
+              (deniedLabel(kind)!, StatusTone.warning),
             _ => ('Unknown', StatusTone.neutral),
           };
     void open() => context.go(resourceLocation(scope.workspace, resource)!);

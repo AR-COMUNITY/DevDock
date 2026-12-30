@@ -41,7 +41,22 @@ final class EnvironmentData {
   /// Newest first.
   final List<Deployment> builds;
 
-  Deployment? get latest => builds.firstOrNull;
+  /// The newest build. When one commit started several workflows, the one that
+  /// needs attention first: a green one must not hide a failed one.
+  Deployment? get latest {
+    final newest = builds.firstOrNull;
+    if (newest?.name == null || newest?.sha == null) return newest;
+    final runs = <String?, Deployment>{};
+    for (final build in builds) {
+      if (build.sha == newest!.sha) runs.putIfAbsent(build.name, () => build);
+    }
+    for (final status in const [RemoteStatus.failed, RemoteStatus.building]) {
+      for (final run in runs.values) {
+        if (run.status == status) return run;
+      }
+    }
+    return newest;
+  }
 
   /// What visitors see. Not always the latest build.
   Deployment? get live => builds.where((b) => b.isLive).firstOrNull;
@@ -102,7 +117,11 @@ class WorkspaceDataRepository {
         },
       )
       .watch()
-      .asyncMap((_) => _db.transaction(() => _read(workspace)));
+      .asyncMap((_) => read(workspace));
+
+  /// What is saved now. [watch] can be one change behind.
+  Future<WorkspaceData> read(WorkspaceId workspace) =>
+      _db.transaction(() => _read(workspace));
 
   /// Active projects per workspace.
   Stream<Map<WorkspaceId, int>> watchProjectCounts() {
@@ -189,7 +208,7 @@ class WorkspaceDataRepository {
     };
     final buildQuery =
         _db.select(_db.deployments).join([
-            innerJoin(
+            leftOuterJoin(
               _db.environments,
               _db.environments.id.equalsExp(_db.deployments.environmentId),
             ),
@@ -201,7 +220,10 @@ class WorkspaceDataRepository {
           ]);
     for (final row in await buildQuery.get()) {
       final build = row.readTable(_db.deployments);
-      final key = _buildKey(build.resourceId, row.readTable(_db.environments));
+      final environment = row.readTableOrNull(_db.environments);
+      final key = environment == null
+          ? (build.resourceId, '')
+          : _buildKey(build.resourceId, environment);
       (builds[key] ??= []).add(
         Deployment(
           resourceId: ResourceId(build.resourceId),
@@ -213,6 +235,7 @@ class WorkspaceDataRepository {
           ),
           isLive: build.isLive,
           startedAt: build.startedAt,
+          name: build.name,
           ref: build.ref,
           sha: build.sha,
           message: build.message,
@@ -248,11 +271,17 @@ class WorkspaceDataRepository {
         links: links[row.id] ?? const [],
         builds: const [],
       );
-      final source = data.buildLink?.resource.id.value;
+      final link = data.buildLink;
+      final source = link?.resource.id.value ?? '';
       return EnvironmentData(
         environment: data.environment,
         links: data.links,
-        builds: builds[_buildKey(source ?? '', row)] ?? const [],
+        builds:
+            builds[_buildKey(source, row)] ??
+            // Runs of a repository. Builds of an environment that was deleted
+            // also have none, and stay hidden.
+            (link?.role == 'source' ? builds[(source, '')] : null) ??
+            const [],
       );
     }
 

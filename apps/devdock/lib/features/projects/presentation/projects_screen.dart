@@ -312,6 +312,9 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
               ),
       );
     }
+    final denied = ref.watch(
+      syncProvider(_workspace).select((sync) => sync.denied),
+    );
     VoidCallback open(ProjectData project) => () {
       final location = defaultProjectLocation(_workspace, project);
       if (location != null) context.go(location);
@@ -323,7 +326,11 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
           final project = projects[index];
           return ProjectCard(
             key: ValueKey(project.project.id),
-            project: projectSummary(project, time),
+            project: projectSummary(
+              project,
+              time,
+              denied: denied[project.main?.buildLink?.resource.id],
+            ),
             dense: compact,
             onOpen: open(project),
             onPin: () => togglePin(context, ref, project.project),
@@ -341,7 +348,12 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
           isFirst: index == 0,
           isLast: index == projects.length - 1,
           child: ProjectRow(
-            project: projectSummary(project, time, avatarSize: 40),
+            project: projectSummary(
+              project,
+              time,
+              avatarSize: 40,
+              denied: denied[project.main?.buildLink?.resource.id],
+            ),
             onOpen: open(project),
             onPin: () => togglePin(context, ref, project.project),
             menu: projectMenu(context, ref, project.project),

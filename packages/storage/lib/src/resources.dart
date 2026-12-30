@@ -177,6 +177,32 @@ class ResourceRepository {
   Future<List<Project>> projectsUsing(ResourceId resource) =>
       projectsWhere(_db, _db.resources.id.equals(resource.value));
 
+  /// Every project that uses the same thing at the provider, through any
+  /// account that can see it.
+  Future<List<Project>> projectsUsingSame(ResourceId id) async {
+    final same = await (_db.select(_db.resources).join([
+      innerJoin(
+        _db.connections,
+        _db.connections.id.equalsExp(_db.resources.connectionId),
+      ),
+    ])..where(_db.resources.id.equals(id.value))).getSingleOrNull();
+    if (same == null) return const [];
+    final resource = same.readTable(_db.resources);
+    final others = _db.selectOnly(_db.connections)
+      ..addColumns([_db.connections.id])
+      ..where(
+        _db.connections.provider.equals(
+          same.readTable(_db.connections).provider,
+        ),
+      );
+    return projectsWhere(
+      _db,
+      _db.resources.kind.equals(resource.kind) &
+          _db.resources.remoteId.equals(resource.remoteId) &
+          _db.resources.connectionId.isInQuery(others),
+    );
+  }
+
   Future<void> delete(ResourceId id) => _db.transaction(() async {
     if ((await projectsUsing(id)).isNotEmpty) {
       throw const StorageFailure(StorageError.inUse);

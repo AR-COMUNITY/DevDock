@@ -29,11 +29,13 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  void writeV1() {
+  void writeOld(int version) {
     final db = sqlite3.open(file.path)
-      ..execute(File('test/fixtures/v1.sql').readAsStringSync());
+      ..execute(File('test/fixtures/v$version.sql').readAsStringSync());
     db.close();
   }
+
+  void writeV1() => writeOld(1);
 
   List<Object?> schemaOf(File file) {
     final db = sqlite3.open(file.path);
@@ -84,13 +86,26 @@ void main() {
     copy.close();
   });
 
-  test('a migrated file has the same schema as a new one', () async {
-    writeV1();
-    await (await openAppDatabase(file)).close();
-    final fresh = File('${dir.path}/fresh.sqlite');
-    await (await openAppDatabase(fresh)).close();
-    expect(schemaOf(file), schemaOf(fresh));
+  test('version 2 keeps its builds', () async {
+    writeOld(2);
+    final store = Store(await openAppDatabase(file));
+    addTearDown(store.db.close);
+    final workspace = (await store.workspaces.all()).single;
+    final data = await store.data.watch(workspace.id).first;
+    final build = data.projects.single.main!.live!;
+    expect(build.message, 'Old build');
+    expect(build.name == null, isTrue);
   });
+
+  for (final version in [1, 2]) {
+    test('a file of version $version gets the schema of a new one', () async {
+      writeOld(version);
+      await (await openAppDatabase(file)).close();
+      final fresh = File('${dir.path}/fresh.sqlite');
+      await (await openAppDatabase(fresh)).close();
+      expect(schemaOf(file), schemaOf(fresh));
+    });
+  }
 
   test('a failed migration puts the original back', () async {
     writeV1();

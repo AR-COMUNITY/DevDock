@@ -33,6 +33,12 @@ Penanda: **F** = fakta dari dokumentasi resmi atau uji di sini, **A** = asumsi y
 | D25 | `identify` menerima `RequestContext`, bukan `SessionRef` saja seperti di PROVIDERS.md, agar punya batas waktu dan bisa dibatalkan | Ditetapkan | F diuji |
 | D26 | Mode read-only menahan perubahan di provider saja. Menata data lokal seperti rename, pin dan arsip tetap boleh | Ditetapkan | F diuji |
 | D27 | Entitas `Connection` dibandingkan menurut nilai, agar membaca ulang database tidak memicu permintaan baru | Ditetapkan | F diuji |
+| D28 | Transport boleh mengikuti satu tautan ke host lain yang terdaftar (`readLinked`), tanpa token dan tanpa header provider. Dipakai untuk log GitHub. Redirect lain ke origin asing tetap diblokir (D22) | Ditetapkan | Diuji |
+| D29 | Status `passed` untuk pemeriksaan kode, terpisah dari `ready`. CI yang berhasil tidak pernah menjadi live dan tidak masuk hitungan Ready | Ditetapkan | Diuji |
+| D30 | `scopeId` koneksi GitHub berisi ID pemilik repo. Satu orang bisa menyambungkan token pribadi dan token organisasi sekaligus | Ditetapkan | Diuji |
+| D31 | Repo dibaca lewat nama terakhir, lalu ID-nya dicocokkan. Repo yang sama dari dua akun dihitung satu saat impor | Ditetapkan | Diuji |
+| D32 | Token yang ditempel hanya ada di memori sampai Connect ditekan, lalu pindah ke vault. Jawaban 401 mengubah koneksi menjadi needs relink dan menghentikan permintaan | Ditetapkan | Diuji |
+| D33 | Tautan dibuka di browser lewat `url_launcher`. Demo tetap menampilkan alamat saja karena situsnya tidak ada | Ditetapkan | Kompilasi, belum di perangkat |
 
 ## Penjelasan
 ### D01–D02 Versi dan dependency

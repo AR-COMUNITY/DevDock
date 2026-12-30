@@ -101,8 +101,12 @@ class LogViewer extends ConsumerWidget {
   final RemoteStatus status;
   final bool wrap;
 
+  /// More would make the page slow. The end says why a build failed.
+  static const maxLines = 400;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = lines.length - maxLines;
     final time = watchTime(ref);
     final colors = context.colors;
     final style = context.text.bodySmall!.copyWith(
@@ -114,7 +118,8 @@ class LogViewer extends ConsumerWidget {
     Widget line(int index, LogChunk chunk) {
       final text = cleanLogText(chunk.text);
       final isError = isLogError(text);
-      final isSuccess = status == RemoteStatus.ready;
+      final isSuccess =
+          status == RemoteStatus.ready || status == RemoteStatus.passed;
       final body = Text(
         text,
         softWrap: wrap,
@@ -158,7 +163,18 @@ class LogViewer extends ConsumerWidget {
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (index, chunk) in lines.indexed) line(index, chunk),
+        if (hidden > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(
+              'The last $maxLines of ${lines.length} lines. Copy logs has all '
+              'of them.',
+              style: style.copyWith(color: colors.secondary),
+            ),
+          ),
+        for (final (index, chunk)
+            in lines.skip(hidden > 0 ? hidden : 0).indexed)
+          line(index, chunk),
       ],
     );
     return Container(

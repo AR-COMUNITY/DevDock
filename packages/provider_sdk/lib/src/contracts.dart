@@ -31,6 +31,15 @@ abstract interface class DeploymentReader {
   Stream<LogChunk> logs(RequestContext context, BuildRef build);
 }
 
+abstract interface class RepositoryReader {
+  /// A part that the token may not read is listed in
+  /// [RepositoryOverview.denied]; the rest is still returned.
+  Future<RepositoryOverview> repository(
+    RequestContext context,
+    ResourceRef target,
+  );
+}
+
 abstract interface class DnsReader {
   Future<Page<DnsRecord>> records(
     RequestContext context,
