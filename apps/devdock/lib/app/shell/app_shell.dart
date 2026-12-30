@@ -1,4 +1,4 @@
-import 'package:devdock/app/router.dart';
+import 'package:devdock/app/routes.dart';
 import 'package:devdock/app/shell/app_section.dart';
 import 'package:devdock/app/shell/bottom_navigation.dart';
 import 'package:devdock/app/shell/quick_search.dart';
@@ -8,7 +8,6 @@ import 'package:devdock/app/shell/window_class.dart';
 import 'package:devdock/app/shell/workspace_picker.dart';
 import 'package:devdock/features/actions/application/action_providers.dart';
 import 'package:devdock/features/settings/application/settings_controller.dart';
-import 'package:devdock/features/workspaces/application/workspaces_controller.dart';
 import 'package:devdock/ui/theme/tokens.dart';
 import 'package:devdock_core/devdock_core.dart';
 import 'package:flutter/services.dart';
@@ -22,11 +21,15 @@ class AppShell extends ConsumerWidget {
     required this.workspace,
     required this.current,
     required this.child,
+    this.parameters = const {},
     super.key,
   });
 
   final Workspace workspace;
   final AppSection current;
+
+  /// Path parameters of the open page.
+  final Map<String, String> parameters;
 
   /// The router's nested navigator. It has a global key, so its state survives
   /// moving between layouts on resize.
@@ -43,21 +46,20 @@ class AppShell extends ConsumerWidget {
         context.go(sectionLocation(workspace.id, section));
 
     Future<void> search() async {
-      final section = await showQuickSearch(context);
-      if (section != null && context.mounted) select(section);
+      final location = await showQuickSearch(context, workspace.id);
+      if (location != null && context.mounted) context.go(location);
     }
 
     Future<void> switchWorkspace() async {
-      final chosen = await showWorkspacePicker(
-        context,
-        workspaces: ref.read(workspacesProvider),
-        current: workspace,
-      );
+      final chosen = await showWorkspacePicker(context, current: workspace);
       if (chosen == null || chosen.id == workspace.id || !context.mounted) {
         return;
       }
       context.go(sectionLocation(chosen.id, current));
     }
+
+    // The workspace is always there; anything else is a page below a section.
+    final isDetail = parameters.length > 1;
 
     return PopScope(
       // System back returns to Home first, then leaves the app.
@@ -80,8 +82,13 @@ class AppShell extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      CompactHeader(section: current),
-                      if (current == AppSection.projects)
+                      // Pages below a section bring their own bar.
+                      if (!isDetail)
+                        CompactHeader(
+                          workspace: workspace.id,
+                          section: current,
+                        ),
+                      if (current == AppSection.projects && !isDetail)
                         Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.lg,
@@ -131,8 +138,9 @@ class AppShell extends ConsumerWidget {
                       child: Column(
                         children: [
                           WideHeader(
-                            workspaceName: workspace.name,
+                            workspace: workspace,
                             section: current,
+                            parameters: parameters,
                             onSearch: search,
                             onSettings: () => select(AppSection.settings),
                           ),

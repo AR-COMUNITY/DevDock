@@ -83,4 +83,8 @@ String currentPath(WidgetTester tester) =>
         .uri
         .path;
 
+/// Like following a link inside the app.
+void goTo(WidgetTester tester, String location) =>
+    containerOf(tester).read(routerProvider).go(location);
+
 final shell = find.byType(AppShell);

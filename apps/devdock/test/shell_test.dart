@@ -93,14 +93,14 @@ void main() {
         ?.label;
 
     final visited = <String>[];
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 40; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       if (focusedLabel() case final label?) visited.add(label);
     }
     expect(visited.toSet(), {for (final s in AppSection.values) s.label});
 
-    while (focusedLabel() != 'Projects') {
+    for (var i = 0; i < 60 && focusedLabel() != 'Projects'; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
     }
@@ -134,7 +134,7 @@ void main() {
       await tester.sendKeyUpEvent(modifier);
       await tester.pumpAndSettle();
       expect(find.text('Go to'), findsOneWidget);
-      await tester.enterText(find.byType(EditableText), query);
+      await tester.enterText(find.byType(EditableText).last, query);
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
       expect(currentPath(tester), '/w/demo-ws-1/$path');

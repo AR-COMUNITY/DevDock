@@ -1,6 +1,4 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 import 'helpers.dart';
 
@@ -76,25 +74,21 @@ void main() {
     expect(await tester.binding.handlePopRoute(), isFalse);
   });
 
-  testWidgets('back closes a pushed page before leaving the section', (
-    tester,
-  ) async {
-    await pumpHost(tester, location: '/w/demo-ws-1/services');
-    final nested = tester.element(
-      find.text('This section is not available yet.'),
+  testWidgets('back goes up page by page', (tester) async {
+    await pumpHost(
+      tester,
+      location:
+          '/w/demo-ws-1/services/demo-c-cloudflare/dns/demo-r-zone-aoyami',
     );
-    Navigator.of(nested)
-        .push<void>(
-          PageRouteBuilder(pageBuilder: (_, _, _) => const Text('Detail')),
-        )
-        .ignore();
-    await tester.pumpAndSettle();
-    expect(find.text('Detail'), findsOneWidget);
-
-    expect(await tester.binding.handlePopRoute(), isTrue);
-    await tester.pumpAndSettle();
-    expect(find.text('Detail'), findsNothing);
-    expect(GoRouterState.of(nested).uri.path, '/w/demo-ws-1/services');
+    for (final path in [
+      '/w/demo-ws-1/services/demo-c-cloudflare',
+      '/w/demo-ws-1/services',
+      '/w/demo-ws-1/home',
+    ]) {
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(currentPath(tester), path);
+    }
   });
 
   testWidgets('back from not found goes Home', (tester) async {

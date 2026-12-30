@@ -53,6 +53,8 @@ final class Environment {
   final ProjectId projectId;
   final String name;
   final EnvironmentKind kind;
+
+  /// Address or name of this environment at the provider.
   final String? remoteRef;
 }
 
@@ -84,6 +86,22 @@ final class Connection {
   final String scopeId;
   final String label;
   final LinkState state;
+
+  /// By value, so that reading the same row again does not count as a change
+  /// and start new requests.
+  @override
+  bool operator ==(Object other) =>
+      other is Connection &&
+      other.id == id &&
+      other.provider == provider &&
+      other.externalAccountId == externalAccountId &&
+      other.scopeId == scopeId &&
+      other.label == label &&
+      other.state == state;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, provider, externalAccountId, scopeId, label, state);
 }
 
 final class Resource {
@@ -127,4 +145,33 @@ final class RemoteResource {
   final String kind;
   final String remoteId;
   final String safeName;
+}
+
+enum RemoteStatus { ready, building, failed, canceled, unknown }
+
+/// One build of a resource, as last seen.
+final class Deployment {
+  const Deployment({
+    required this.resourceId,
+    required this.remoteId,
+    required this.status,
+    required this.isLive,
+    required this.startedAt,
+    this.ref,
+    this.sha,
+    this.message,
+    this.duration,
+  });
+
+  final ResourceId resourceId;
+  final String remoteId;
+  final RemoteStatus status;
+
+  /// Serves visitors now. The latest build can be another one.
+  final bool isLive;
+  final DateTime startedAt;
+  final String? ref;
+  final String? sha;
+  final String? message;
+  final Duration? duration;
 }

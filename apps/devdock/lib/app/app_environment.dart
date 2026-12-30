@@ -24,6 +24,7 @@ final class AppEnvironment {
     required this.workspaces,
     required this.settings,
     required this.vaultFailed,
+    required this.utcOffset,
   });
 
   /// Reads the saved state and makes the vault match the database.
@@ -35,9 +36,11 @@ final class AppEnvironment {
     required DeviceAuth deviceAuth,
     required BackupFiles backupFiles,
     ProviderRegistry? providers,
+    Duration? utcOffset,
     Clock idleClock = const SystemClock(),
   }) async {
     await ActivityRepository(database, clock).prune();
+    await SnapshotRepository(database, clock).prune();
     await ActionLogRepository(database, clock).recover();
     final connections = ConnectionRepository(database, vault);
     var vaultFailed = false;
@@ -60,6 +63,7 @@ final class AppEnvironment {
       workspaces: await WorkspaceRepository(database, clock).all(),
       settings: await DeviceSettingsRepository(database).load(),
       vaultFailed: vaultFailed,
+      utcOffset: utcOffset,
     );
   }
 
@@ -83,6 +87,10 @@ final class AppEnvironment {
   /// Saved connections exist but their secrets cannot be read.
   final bool vaultFailed;
 
+  /// Fixed for the demo, so it looks the same everywhere. Null uses the time
+  /// zone of the device.
+  final Duration? utcOffset;
+
   bool get isDemo => mode == AppMode.demo;
 
   /// The same environment with its state read again.
@@ -95,5 +103,6 @@ final class AppEnvironment {
     deviceAuth: deviceAuth,
     backupFiles: backupFiles,
     providers: providers,
+    utcOffset: utcOffset,
   );
 }

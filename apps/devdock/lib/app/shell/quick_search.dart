@@ -1,39 +1,74 @@
+import 'package:devdock/app/routes.dart';
 import 'package:devdock/app/shell/app_section.dart';
+import 'package:devdock/features/common/project_look.dart';
+import 'package:devdock/features/projects/application/workspace_providers.dart';
 import 'package:devdock/ui/theme/app_theme.dart';
 import 'package:devdock/ui/theme/tokens.dart';
 import 'package:devdock/ui/widgets/controls.dart';
 import 'package:devdock/ui/widgets/overlays.dart';
 import 'package:devdock/ui/widgets/tap_surface.dart';
+import 'package:devdock_core/devdock_core.dart';
+import 'package:devdock_storage/devdock_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Jumps to a section by name. Projects join the results in phase 05.
-Future<AppSection?> showQuickSearch(BuildContext context) =>
-    showAppOverlay<AppSection>(
+/// Finds a section or project by name. Resolves to its location.
+Future<String?> showQuickSearch(BuildContext context, WorkspaceId workspace) =>
+    showAppOverlay<String>(
       context,
       title: 'Go to',
-      builder: (_) => const _QuickSearch(),
+      builder: (_) => _QuickSearch(workspace),
     );
 
-class _QuickSearch extends StatefulWidget {
-  const _QuickSearch();
+typedef _Match = ({String label, Widget icon, String location});
+
+class _QuickSearch extends ConsumerStatefulWidget {
+  const _QuickSearch(this.workspace);
+
+  final WorkspaceId workspace;
 
   @override
-  State<_QuickSearch> createState() => _QuickSearchState();
+  ConsumerState<_QuickSearch> createState() => _QuickSearchState();
 }
 
-class _QuickSearchState extends State<_QuickSearch> {
+class _QuickSearchState extends ConsumerState<_QuickSearch> {
+  static const _maxProjects = 8;
+
   String _query = '';
 
-  static List<AppSection> _match(String query) => [
-    for (final section in AppSection.values)
-      if (section.label.toLowerCase().contains(query.trim().toLowerCase()))
-        section,
-  ];
+  List<_Match> _match(String query) {
+    final words = query.trim().toLowerCase();
+    bool matches(String text) => text.toLowerCase().contains(words);
+    final data = ref.read(workspaceDataProvider(widget.workspace)).value;
+    return [
+      for (final section in AppSection.values)
+        if (matches(section.label))
+          (
+            label: section.label,
+            icon: Icon(section.icon),
+            location: sectionLocation(widget.workspace, section),
+          ),
+      // The full list belongs to the Projects screen.
+      if (words.isNotEmpty)
+        for (final project
+            in (data?.active ?? const <ProjectData>[])
+                .where((p) => matches(p.project.name))
+                .take(_maxProjects))
+          if (defaultProjectLocation(widget.workspace, project)
+              case final location?)
+            (
+              label: project.project.name,
+              icon: projectAvatar(project.project, size: 24),
+              location: location,
+            ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(workspaceDataProvider(widget.workspace));
     final matches = _match(_query);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,7 +80,7 @@ class _QuickSearchState extends State<_QuickSearch> {
           // Match again: Enter can arrive before the last rebuild.
           onSubmitted: (value) {
             final first = _match(value).firstOrNull;
-            if (first != null) Navigator.pop(context, first);
+            if (first != null) Navigator.pop(context, first.location);
           },
         ),
         const SizedBox(height: AppSpacing.md),
@@ -58,12 +93,12 @@ class _QuickSearchState extends State<_QuickSearch> {
               style: TextStyle(color: context.colors.secondary),
             ),
           ),
-        for (final section in matches)
+        for (final match in matches)
           MergeSemantics(
             child: Semantics(
               button: true,
               child: TapSurface(
-                onTap: () => Navigator.pop(context, section),
+                onTap: () => Navigator.pop(context, match.location),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
@@ -71,9 +106,9 @@ class _QuickSearchState extends State<_QuickSearch> {
                   ),
                   child: Row(
                     children: [
-                      Icon(section.icon),
+                      match.icon,
                       const SizedBox(width: AppSpacing.lg),
-                      Expanded(child: Text(section.label)),
+                      Expanded(child: Text(match.label)),
                     ],
                   ),
                 ),

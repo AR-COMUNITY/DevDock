@@ -56,6 +56,9 @@ class _DevDockHostState extends State<DevDockHost> {
     final startedLive = !widget.initial.isDemo;
     return ProviderScope(
       key: ValueKey(_generation),
+      // The transport already retries reads. Another layer would only repeat
+      // requests and hide the error.
+      retry: (_, _) => null,
       overrides: [
         appEnvironmentProvider.overrideWithValue(_environment),
         initialLocationProvider.overrideWithValue(_location),

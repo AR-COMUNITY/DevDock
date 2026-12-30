@@ -40,6 +40,8 @@ final class ActionTarget {
     this.projectId,
     this.environmentId,
     this.environmentKind,
+    this.parentKind,
+    this.parentId,
   });
 
   final String providerId;
@@ -52,12 +54,22 @@ final class ActionTarget {
   final String kind;
   final String remoteId;
 
+  /// The linked resource that holds the target, such as the zone of a DNS
+  /// record. Null when the target is linked itself.
+  final String? parentKind;
+  final String? parentId;
+
   /// What the person types to confirm. Never a secret.
   final String name;
 
   /// Identifies the target in the action log. Holds only IDs.
-  String get key =>
-      [workspaceId.value, connectionId.value, kind, remoteId].join('/');
+  String get key => [
+    workspaceId.value,
+    connectionId.value,
+    ?parentId,
+    kind,
+    remoteId,
+  ].join('/');
 }
 
 /// What the person asked for.

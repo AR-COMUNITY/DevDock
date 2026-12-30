@@ -83,6 +83,8 @@ enum AppSection {
   static const primary = [home, projects, services, activity, settings];
   static const tools = [terminal, sqlEditor, apiClient];
 
-  static AppSection? fromPath(String path) =>
-      values.where((s) => s.path == path).firstOrNull;
+  /// The section [path] belongs to, pages below it included.
+  static AppSection? fromPath(String path) => values
+      .where((s) => path == s.path || path.startsWith('${s.path}/'))
+      .firstOrNull;
 }

@@ -31,6 +31,8 @@ Penanda: **F** = fakta dari dokumentasi resmi atau uji di sini, **A** = asumsi y
 | D23 | Tulis hanya lewat `ActionRunner`. Izinnya sekali pakai dan diperiksa lagi tepat sebelum dikirim | Ditetapkan | F diuji |
 | D24 | Tulis yang tidak terbukti ditolak berstatus Unknown, tidak pernah diulang otomatis | Ditetapkan | F sumber Dio 5.12.0: `connectionError` juga muncul setelah permintaan terkirim. Diuji dengan soket |
 | D25 | `identify` menerima `RequestContext`, bukan `SessionRef` saja seperti di PROVIDERS.md, agar punya batas waktu dan bisa dibatalkan | Ditetapkan | F diuji |
+| D26 | Mode read-only menahan perubahan di provider saja. Menata data lokal seperti rename, pin dan arsip tetap boleh | Ditetapkan | F diuji |
+| D27 | Entitas `Connection` dibandingkan menurut nilai, agar membaca ulang database tidak memicu permintaan baru | Ditetapkan | F diuji |
 
 ## Penjelasan
 ### D01–D02 Versi dan dependency
@@ -150,8 +152,8 @@ Tidak menghambat fase 01.
 
 | Celah | Diselesaikan |
 |---|---|
-| Fixture belum memuat data grafik, daftar aktivitas, status resource, koneksi service dan domain tiap environment | Fase 05, deterministik |
-| Hash commit hanya ada untuk Aoyami dan Youra | Fase 05 |
+| Fixture belum memuat data grafik, daftar aktivitas, status resource, koneksi service dan domain tiap environment | Selesai di fase 05, deterministik |
+| Hash commit hanya ada untuk Aoyami dan Youra | Selesai di fase 05 |
 
 ## Urutan deliverable
 1. **01**: workspace, runner empat OS, shell kosong, bootstrap demo dan live terpisah, CI dasar.

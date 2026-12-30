@@ -22,10 +22,14 @@ class BrandMark extends StatelessWidget {
         if (showName) ...[
           const SizedBox(width: 12),
           Flexible(
-            child: Text(
-              'DevDock',
-              style: context.text.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
+            // Shrinks with large text instead of breaking the name.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'DevDock',
+                style: context.text.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

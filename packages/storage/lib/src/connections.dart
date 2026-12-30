@@ -3,6 +3,7 @@ import 'package:devdock_storage/src/database.dart';
 import 'package:devdock_storage/src/failures.dart';
 import 'package:devdock_storage/src/mapping.dart';
 import 'package:devdock_storage/src/resources.dart';
+import 'package:devdock_storage/src/snapshots.dart';
 import 'package:devdock_storage/src/vault.dart';
 import 'package:drift/drift.dart';
 
@@ -169,6 +170,7 @@ class ConnectionRepository {
   Future<void> disconnect(ConnectionId id) async {
     final ref = (await _row(id)).secretRef;
     if (ref != null) await _vault.delete(SecretRef(ref));
+    await deleteSnapshotsOf(_db, id.value);
     await _update(
       id,
       ConnectionsCompanion(

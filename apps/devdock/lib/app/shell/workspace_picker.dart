@@ -1,49 +1,148 @@
+import 'package:devdock/features/projects/application/workspace_providers.dart';
+import 'package:devdock/features/projects/presentation/environments.dart';
+import 'package:devdock/features/projects/presentation/project_actions.dart';
+import 'package:devdock/features/workspaces/application/workspaces_controller.dart';
 import 'package:devdock/features/workspaces/presentation/create_workspace.dart';
+import 'package:devdock/ui/format.dart';
 import 'package:devdock/ui/theme/tokens.dart';
+import 'package:devdock/ui/widgets/app_card.dart';
 import 'package:devdock/ui/widgets/initials_avatar.dart';
+import 'package:devdock/ui/widgets/menus.dart';
 import 'package:devdock/ui/widgets/overlays.dart';
+import 'package:devdock/ui/widgets/rows.dart';
 import 'package:devdock/ui/widgets/tap_surface.dart';
 import 'package:devdock_core/devdock_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Resolves to the chosen or new workspace, or null when closed.
 Future<Workspace?> showWorkspacePicker(
   BuildContext context, {
-  required List<Workspace> workspaces,
   required Workspace current,
 }) => showAppOverlay<Workspace>(
   context,
   title: 'Switch workspace',
-  builder: (context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final workspace in workspaces) ...[
-        _WorkspaceOption(
-          workspace: workspace,
-          selected: workspace.id == current.id,
-        ),
-        const Divider(),
-      ],
-      const SizedBox(height: AppSpacing.xxl),
-      FilledButton.icon(
-        onPressed: () async {
-          final created = await showCreateWorkspace(context);
-          if (created != null && context.mounted) {
-            Navigator.pop(context, created);
-          }
-        },
-        icon: const Icon(LucideIcons.plus),
-        label: const Text('Create workspace'),
-      ),
-    ],
-  ),
+  builder: (_) => _WorkspacePicker(current),
 );
 
+class _WorkspacePicker extends ConsumerWidget {
+  const _WorkspacePicker(this.current);
+
+  final Workspace current;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final counts = ref.watch(projectCountsProvider).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final workspace in ref.watch(workspacesProvider)) ...[
+          _WorkspaceOption(
+            workspace: workspace,
+            selected: workspace.id == current.id,
+            projects: counts == null ? null : counts[workspace.id] ?? 0,
+          ),
+          const Divider(),
+        ],
+        const SizedBox(height: AppSpacing.xxl),
+        FilledButton.icon(
+          onPressed: () async {
+            final created = await showCreateWorkspace(context);
+            if (created != null && context.mounted) {
+              Navigator.pop(context, created);
+            }
+          },
+          icon: const Icon(LucideIcons.plus),
+          label: const Text('Create workspace'),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextButton.icon(
+          onPressed: () => showAppOverlay<void>(
+            context,
+            title: 'Manage workspaces',
+            builder: (_) => const _WorkspaceManager(),
+          ),
+          icon: const Icon(LucideIcons.slidersHorizontal),
+          label: const Text('Manage workspaces'),
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkspaceManager extends ConsumerWidget {
+  const _WorkspaceManager();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(workspacesProvider.notifier);
+
+    Future<void> delete(Workspace workspace) async {
+      final confirmed = await showTypedConfirm(
+        context,
+        title: 'Delete ${workspace.name}?',
+        message:
+            'This deletes the workspace and its projects from this device. '
+            'Nothing is deleted at your providers.',
+        name: workspace.name,
+        confirmLabel: 'Delete workspace',
+      );
+      if (!confirmed || !context.mounted) return;
+      // The open page may belong to it, so both sheets close first.
+      final router = GoRouter.of(context);
+      Navigator.of(context)
+        ..pop()
+        ..pop();
+      router.go('/');
+      await controller.delete(workspace.id);
+    }
+
+    return AppCard.rows(
+      children: [
+        for (final workspace in ref.watch(workspacesProvider))
+          EntryRow(
+            leading: const Icon(LucideIcons.layers),
+            title: workspace.name,
+            trailing: AppOverflowMenu(
+              label: 'Actions for ${workspace.name}',
+              items: [
+                AppMenuItem(
+                  label: 'Rename',
+                  icon: LucideIcons.pencil,
+                  onSelected: () => showNameForm(
+                    context,
+                    title: 'Rename workspace',
+                    initial: workspace.name,
+                    onSave: (name) => controller.rename(workspace.id, name),
+                  ),
+                ),
+                AppMenuItem(
+                  label: 'Delete',
+                  icon: LucideIcons.trash2,
+                  destructive: true,
+                  onSelected: () => delete(workspace),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _WorkspaceOption extends StatelessWidget {
-  const _WorkspaceOption({required this.workspace, required this.selected});
+  const _WorkspaceOption({
+    required this.workspace,
+    required this.selected,
+    required this.projects,
+  });
 
   final Workspace workspace;
+
+  /// Null until it is known.
+  final int? projects;
   final bool selected;
 
   @override
@@ -72,7 +171,18 @@ class _WorkspaceOption extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.lg),
                 Expanded(
-                  child: Text(workspace.name, style: context.text.titleMedium),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(workspace.name, style: context.text.titleMedium),
+                      Text(
+                        projects == null ? '' : plural(projects!, 'project'),
+                        style: context.text.bodyMedium?.copyWith(
+                          color: colors.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 Icon(
                   selected ? LucideIcons.check : LucideIcons.circle,

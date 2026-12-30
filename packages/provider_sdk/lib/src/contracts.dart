@@ -30,3 +30,56 @@ abstract interface class DeploymentReader {
 
   Stream<LogChunk> logs(RequestContext context, BuildRef build);
 }
+
+abstract interface class DnsReader {
+  Future<Page<DnsRecord>> records(
+    RequestContext context,
+    ResourceRef zone,
+    PageQuery query,
+  );
+}
+
+abstract interface class VariableReader {
+  /// Names only. Values are never read.
+  Future<List<String>> variableNames(
+    RequestContext context,
+    ResourceRef target,
+  );
+}
+
+abstract interface class ResponseTimeReader {
+  /// Milliseconds, oldest first.
+  Future<List<MetricPoint>> responseTimes(
+    RequestContext context,
+    ResourceRef target,
+    Duration range,
+  );
+}
+
+/// Writes that several providers share. An adapter executes the ones it knows.
+abstract final class Operations {
+  /// Targets a build of a linked resource.
+  static const redeploy = ActionOperation(
+    'deployment.redeploy',
+    capability: Capability.redeploy,
+  );
+
+  /// The value travels as a secret value, by variable name.
+  static const setVariable = ActionOperation(
+    'variable.set',
+    capability: Capability.writeEnvironment,
+  );
+  static const createRecord = ActionOperation(
+    'dns.create',
+    capability: Capability.writeDns,
+  );
+  static const updateRecord = ActionOperation(
+    'dns.update',
+    capability: Capability.writeDns,
+  );
+  static const deleteRecord = ActionOperation(
+    'dns.delete',
+    capability: Capability.writeDns,
+    risk: ActionRisk.destructive,
+  );
+}

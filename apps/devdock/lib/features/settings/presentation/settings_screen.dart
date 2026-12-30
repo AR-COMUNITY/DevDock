@@ -9,6 +9,7 @@ import 'package:devdock/features/lock/presentation/unlock_screen.dart';
 import 'package:devdock/features/settings/application/settings_controller.dart';
 import 'package:devdock/ui/theme/tokens.dart';
 import 'package:devdock/ui/widgets/app_card.dart';
+import 'package:devdock/ui/widgets/controls.dart';
 import 'package:devdock/ui/widgets/messages.dart';
 import 'package:devdock/ui/widgets/overlays.dart';
 import 'package:devdock/ui/widgets/page_header.dart';
@@ -281,7 +282,7 @@ class _Row extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.md),
               if (toggled != null)
-                _SwitchMark(on: toggled!)
+                SwitchMark(on: toggled!)
               else ...[
                 if (value != null) ...[
                   Text(value!, style: context.text.bodyMedium),
@@ -295,36 +296,4 @@ class _Row extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Shows the state only: the whole row is the target and speaks for it.
-class _SwitchMark extends StatelessWidget {
-  const _SwitchMark({required this.on});
-
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 150),
-      width: 44,
-      height: 26,
-      padding: const EdgeInsets.all(3),
-      alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-      decoration: BoxDecoration(
-        color: on
-            ? colors.success
-            : colors.secondary.withValues(alpha: dark ? .4 : .8),
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: const DecoratedBox(
-        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-        child: SizedBox.square(dimension: 20),
-      ),
-    );
-  }
 }

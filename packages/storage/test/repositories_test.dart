@@ -1,3 +1,4 @@
+import 'package:devdock_core/demo.dart';
 import 'package:devdock_core/devdock_core.dart';
 import 'package:devdock_storage/devdock_storage.dart';
 import 'package:devdock_storage/src/database.dart';
@@ -189,7 +190,7 @@ void main() {
   );
 
   test('the demo matches its fixture', () async {
-    await seedDemo(store.db, fixture);
+    await seedDemo(store.db, DemoData(fixture));
     final all = await store.workspaces.all();
     expect(all.map((w) => w.name), [
       'AR Projects',
@@ -197,16 +198,113 @@ void main() {
       'Client',
       'Playground',
     ]);
-    final counts = [
-      for (final w in all) (await store.projects.watchIn(w.id).first).length,
-    ];
-    expect(counts, [6, 2, 2, 3]);
+    expect((await store.data.watchProjectCounts().first).values, [6, 2, 2, 3]);
 
-    final youra = await store.db.select(store.db.deployments).get()
-      ..retainWhere((d) => d.resourceId == 'demo-r-vercel-youra')
-      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
-    expect(youra.map((d) => d.state), ['failed', 'ready', 'ready', 'canceled']);
-    expect(youra.singleWhere((d) => d.isLive).sha, '2bd9e81');
+    final data = await store.data.watch(all.first.id).first;
+    final statuses = [for (final p in data.active) p.main!.latest!.status];
+    expect(statuses, [
+      RemoteStatus.ready,
+      RemoteStatus.ready,
+      RemoteStatus.building,
+      RemoteStatus.failed,
+      RemoteStatus.ready,
+      RemoteStatus.ready,
+    ]);
+    final youra = data.projects.singleWhere((p) => p.project.name == 'Youra');
+    expect(youra.main!.builds.map((d) => d.sha), [
+      '7fe91da',
+      '2bd9e81',
+      '9c4a2de',
+      'f1d3c7a',
+    ]);
+    expect(youra.main!.live!.sha, '2bd9e81');
+    expect(youra.main!.latest!.duration, const Duration(seconds: 28));
+    final aoyami = data.projects.first;
+    expect(aoyami.main!.live!.sha, '8ca21bf');
+    expect(aoyami.main!.links, hasLength(5));
     expect(await store.connections.hasSecrets(), isFalse);
+  });
+
+  test('builds of a shared resource show up in every project', () async {
+    final workspace = await store.workspaces.create('Work');
+    final a = await store.project(workspace, 'A');
+    final b = await store.project(workspace, 'B');
+    final repository = await store.server(await store.connect(workspace));
+    for (final project in [a, b]) {
+      await store.resources.bind(
+        Binding(
+          environmentId: project.defaultEnvironmentId!,
+          resourceId: repository.id,
+          role: 'source',
+        ),
+      );
+    }
+    SyncedBuild build(String id, int minutes, {bool isLive = false}) =>
+        SyncedBuild(
+          remoteId: id,
+          environment: EnvironmentKind.production,
+          status: RemoteStatus.ready,
+          startedAt: now.subtract(Duration(minutes: minutes)),
+          isLive: isLive,
+        );
+    Future<void> sync(List<SyncedBuild> builds) => store.deployments.sync(
+      repository.id,
+      provider: 'github',
+      builds: builds,
+    );
+
+    await sync([build('1', 60, isLive: true)]);
+    // The next page no longer holds build 1. It stays, but is not live.
+    await sync([build('2', 5, isLive: true)]);
+    await sync([build('2', 5, isLive: true)]);
+    final data = await store.data.watch(workspace.id).first;
+    for (final project in data.projects) {
+      expect(project.main!.builds.map((d) => d.remoteId), ['2', '1']);
+      expect(project.main!.live!.remoteId, '2');
+    }
+    final activity = await store.activity.watchIn(workspace.id).first;
+    expect(activity.map((e) => e.title).toSet(), {'A deployed', 'B deployed'});
+    expect(activity, hasLength(4));
+  });
+
+  test('environments can be renamed and removed, except the last', () async {
+    final workspace = await store.workspaces.create('Work');
+    final project = await store.project(workspace, 'App');
+    final production = project.defaultEnvironmentId!;
+    final preview = await store.projects.addEnvironment(
+      project.id,
+      const NewEnvironment('Preview', EnvironmentKind.preview),
+    );
+    await expectLater(
+      store.projects.renameEnvironment(preview.id, 'production'),
+      failsWith(StorageError.nameTaken),
+    );
+    await store.projects.renameEnvironment(preview.id, 'Review');
+    await store.projects.deleteEnvironment(production);
+    final left = (await store.projects.environmentsOf(project.id)).single;
+    expect(left.name, 'Review');
+    final saved = (await store.projects.watchIn(workspace.id).first).single;
+    expect(saved.defaultEnvironmentId, preview.id);
+    await expectLater(
+      store.projects.deleteEnvironment(preview.id),
+      failsWith(StorageError.inUse),
+    );
+  });
+
+  test('snapshots keep their time and go away with the connection', () async {
+    final workspace = await store.workspaces.create('Work');
+    final connection = await store.connect(workspace);
+    final other = await store.connect(workspace, account: 'vps-2');
+    final key = SnapshotRepository.key(connection.id, ['status', 'srv-1']);
+    final kept = SnapshotRepository.key(other.id, ['status', 'srv-1']);
+    await store.snapshots.write(key, {'status': 'ready'});
+    await store.snapshots.write(kept, {'status': 'ready'});
+    final saved = (await store.snapshots.read(key))!;
+    expect(saved.payload, {'status': 'ready'});
+    expect(saved.fetchedAt, now);
+
+    await store.connections.disconnect(connection.id);
+    expect(await store.snapshots.read(key), isNull);
+    expect(await store.snapshots.read(kept), isNotNull);
   });
 }

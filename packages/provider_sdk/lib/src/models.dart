@@ -66,13 +66,18 @@ final class AccountInfo {
 }
 
 final class ResourceRef {
-  const ResourceRef({required this.kind, required this.remoteId});
+  const ResourceRef({
+    required this.kind,
+    required this.remoteId,
+    this.parentId,
+  });
 
   final String kind;
   final String remoteId;
-}
 
-enum RemoteStatus { ready, building, failed, canceled, unknown }
+  /// Remote ID of the resource that holds this one, if any.
+  final String? parentId;
+}
 
 final class ResourceSnapshot {
   const ResourceSnapshot({
@@ -109,6 +114,8 @@ final class Build {
     this.sha,
     this.startedAt,
     this.duration,
+    this.message,
+    this.environment,
   });
 
   final String remoteId;
@@ -120,6 +127,54 @@ final class Build {
   final String? sha;
   final DateTime? startedAt;
   final Duration? duration;
+
+  /// Commit message. Untrusted text.
+  final String? message;
+
+  /// Null when the provider does not tell.
+  final EnvironmentKind? environment;
+}
+
+final class DnsRecord {
+  const DnsRecord({
+    required this.id,
+    required this.type,
+    required this.name,
+    required this.content,
+    required this.ttl,
+    this.isProxied = false,
+  });
+
+  /// Kind of a record as the target of an action.
+  static const kind = 'dns_record';
+  static const automaticTtl = 1;
+
+  final String id;
+  final String type;
+
+  /// Relative to the zone; `@` is the zone itself.
+  final String name;
+  final String content;
+
+  /// Seconds, or [automaticTtl].
+  final int ttl;
+  final bool isProxied;
+
+  /// As compared and reviewed by an action.
+  Map<String, String> get fields => {
+    'type': type,
+    'name': name,
+    'content': content,
+    'proxied': '$isProxied',
+    'ttl': '$ttl',
+  };
+}
+
+final class MetricPoint {
+  const MetricPoint(this.time, this.value);
+
+  final DateTime time;
+  final double value;
 }
 
 /// Untrusted text. Show it as plain text only.

@@ -126,11 +126,23 @@ class ProjectRepository {
             projectId: project.value,
             name: valid,
             kind: environment.kind.name,
-            sortOrder: existing.length,
+            sortOrder: await _nextOrder(project),
           ),
         );
     return row.toEntity();
   });
+
+  /// Not the count: a deleted environment leaves a gap.
+  Future<int> _nextOrder(ProjectId project) async {
+    final last = _db.environments.sortOrder.max();
+    final order =
+        await (_db.selectOnly(_db.environments)
+              ..addColumns([last])
+              ..where(_db.environments.projectId.equals(project.value)))
+            .map((row) => row.read(last))
+            .getSingle();
+    return (order ?? -1) + 1;
+  }
 
   /// Rejects an environment that belongs to another project.
   Future<void> setDefaultEnvironment(
@@ -149,6 +161,66 @@ class ProjectRepository {
 
   Future<void> rename(ProjectId id, String name) =>
       _write(id, ProjectsCompanion(name: Value(validName(name, max: 80))));
+
+  /// Changes what the project looks like here. Nothing is sent anywhere.
+  Future<void> update(
+    ProjectId id, {
+    required String name,
+    required String? domain,
+    required String iconKey,
+    required int color,
+  }) => _write(
+    id,
+    ProjectsCompanion(
+      name: Value(validName(name, max: 80)),
+      domain: Value(domain),
+      iconKey: Value(iconKey),
+      color: Value(color),
+    ),
+  );
+
+  Future<void> renameEnvironment(EnvironmentId id, String name) =>
+      _db.transaction(() async {
+        final valid = validName(name, max: 60);
+        final siblings = await _siblings(id);
+        if (siblings.any(
+          (e) => e.id != id && e.name.toLowerCase() == valid.toLowerCase(),
+        )) {
+          throw const StorageFailure(StorageError.nameTaken);
+        }
+        await (_db.update(_db.environments)
+              ..where((e) => e.id.equals(id.value)))
+            .write(EnvironmentsCompanion(name: Value(valid)));
+      });
+
+  /// Removes the environment and its links, not the linked resources. The
+  /// last one has to stay. When it was the default, the first one left takes
+  /// over.
+  Future<void> deleteEnvironment(EnvironmentId id) => _db.transaction(() async {
+    final siblings = await _siblings(id);
+    if (siblings.length == 1) {
+      throw const StorageFailure(StorageError.inUse);
+    }
+    final project = siblings.first.projectId;
+    final wasDefault = (await _row(project)).defaultEnvId == id.value;
+    await (_db.delete(
+      _db.environments,
+    )..where((e) => e.id.equals(id.value))).go();
+    if (wasDefault) {
+      await setDefaultEnvironment(
+        project,
+        siblings.firstWhere((e) => e.id != id).id,
+      );
+    }
+  });
+
+  Future<List<Environment>> _siblings(EnvironmentId id) async {
+    final row = await (_db.select(
+      _db.environments,
+    )..where((e) => e.id.equals(id.value))).getSingleOrNull();
+    if (row == null) throw const StorageFailure(StorageError.notFound);
+    return environmentsOf(ProjectId(row.projectId));
+  }
 
   Future<void> setPinned(ProjectId id, {required bool pinned}) =>
       _write(id, ProjectsCompanion(pinned: Value(pinned)));

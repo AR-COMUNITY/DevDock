@@ -22,6 +22,18 @@ class WorkspacesController extends Notifier<List<Workspace>> {
     return workspace;
   }
 
+  Future<void> rename(WorkspaceId id, String name) async {
+    await _repository.rename(id, name);
+    await reload();
+  }
+
+  /// Deletes the local data only. Without any workspace left, the router goes
+  /// back to setup.
+  Future<void> delete(WorkspaceId id) async {
+    await _repository.delete(id);
+    await reload();
+  }
+
   Future<void> reload() async {
     final all = await _repository.all();
     if (ref.mounted) state = all;

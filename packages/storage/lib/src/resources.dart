@@ -169,8 +169,8 @@ class ResourceRepository {
       projectsWhere(
         _db,
         _db.resources.connectionId.equals(target.connectionId.value) &
-            _db.resources.kind.equals(target.kind) &
-            _db.resources.remoteId.equals(target.remoteId),
+            _db.resources.kind.equals(target.parentKind ?? target.kind) &
+            _db.resources.remoteId.equals(target.parentId ?? target.remoteId),
       );
 
   /// Every project that uses [resource], for warnings before shared actions.

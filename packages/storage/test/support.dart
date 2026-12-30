@@ -27,6 +27,10 @@ class Store {
   late final resources = ResourceRepository(db, clock);
   late final connections = ConnectionRepository(db, vault);
   late final backups = BackupService(db, clock);
+  late final data = WorkspaceDataRepository(db);
+  late final deployments = DeploymentRepository(db, clock);
+  late final activity = ActivityRepository(db, clock);
+  late final snapshots = SnapshotRepository(db, clock);
   late final settings = DeviceSettingsRepository(db);
 
   Future<Project> project(Workspace workspace, String name) => projects.create(

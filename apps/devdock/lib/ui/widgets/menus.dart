@@ -24,11 +24,19 @@ void _toggle(MenuController controller) =>
 
 /// Three-dot menu. Tapping it never triggers the card around it.
 class AppOverflowMenu extends StatelessWidget {
-  const AppOverflowMenu({required this.label, required this.items, super.key});
+  const AppOverflowMenu({
+    required this.label,
+    required this.items,
+    this.vertical = false,
+    super.key,
+  });
 
   /// Names the target, for example "Actions for Youra".
   final String label;
   final List<AppMenuItem> items;
+
+  /// Upright dots, for the top bar of a page.
+  final bool vertical;
 
   @override
   Widget build(BuildContext context) => MenuAnchor(
@@ -48,7 +56,7 @@ class AppOverflowMenu extends StatelessWidget {
         ),
     ],
     builder: (context, controller, _) => AppIconButton(
-      icon: LucideIcons.ellipsis,
+      icon: vertical ? LucideIcons.ellipsisVertical : LucideIcons.ellipsis,
       label: label,
       onPressed: () => _toggle(controller),
     ),

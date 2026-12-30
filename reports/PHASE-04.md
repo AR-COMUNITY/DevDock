@@ -35,6 +35,7 @@ Kontrak provider, transport dan jalur aksi bersama sudah ada dan teruji dengan p
 | Koneksi putus setelah tulis terkirim | Soket lokal | Satu permintaan, Unknown | `transport_test.dart` |
 | H: sentinel token palsu | Fake dan SQLite | Lulus | Hanya ada di header permintaan |
 | I: data remote berubah sebelum konfirmasi | Fake | Ditolak, wajib review baru | `core/test/actions_test.dart` |
+| Build APK, Linux, Windows dan macOS | GitHub Actions | Lulus | [Run 52644263700](https://github.com/AR-COMUNITY/DevDock/actions/runs/52644263700) |
 | Uji ketajaman: 12 penjaga dirusak satu per satu | Linux | 12 tertangkap | Dijalankan di salinan repo |
 
 ## Verifikasi visual dan provider

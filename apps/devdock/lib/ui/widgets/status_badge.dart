@@ -27,12 +27,16 @@ class StatusBadge extends StatelessWidget {
     required this.tone,
     this.style,
     this.contained = false,
+    this.semanticsLabel,
     super.key,
   });
 
   final String label;
   final StatusTone tone;
   final TextStyle? style;
+
+  /// Spoken instead of [label], when only the color tells the status.
+  final String? semanticsLabel;
 
   /// Pill background, used next to a title.
   final bool contained;
@@ -54,7 +58,13 @@ class StatusBadge extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Flexible(child: Text(label, style: style ?? context.text.labelLarge)),
+        Flexible(
+          child: Text(
+            label,
+            semanticsLabel: semanticsLabel,
+            style: style ?? context.text.labelLarge,
+          ),
+        ),
       ],
     );
     if (!contained) return badge;

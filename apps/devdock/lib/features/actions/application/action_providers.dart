@@ -80,7 +80,11 @@ class _AppConditions implements ActionConditions {
   Future<RemoteState> read(ActionTarget target, RequestScope scope) async {
     final snapshot = await _adapter(target).refresh(
       _context(target, scope),
-      ResourceRef(kind: target.kind, remoteId: target.remoteId),
+      ResourceRef(
+        kind: target.kind,
+        remoteId: target.remoteId,
+        parentId: target.parentId,
+      ),
     );
     return snapshot.state;
   }

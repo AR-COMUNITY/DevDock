@@ -275,3 +275,36 @@ class IconSegments<T> extends StatelessWidget {
     );
   }
 }
+
+/// Shows the state only: the row around it is the target and
+/// speaks for it.
+class SwitchMark extends StatelessWidget {
+  const SwitchMark({required this.on, super.key});
+
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 150),
+      width: 44,
+      height: 26,
+      padding: const EdgeInsets.all(3),
+      alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+      decoration: BoxDecoration(
+        color: on
+            ? colors.success
+            : colors.secondary.withValues(alpha: dark ? .4 : .8),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: const DecoratedBox(
+        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        child: SizedBox.square(dimension: 20),
+      ),
+    );
+  }
+}

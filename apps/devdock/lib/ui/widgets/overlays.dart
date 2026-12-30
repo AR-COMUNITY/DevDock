@@ -85,6 +85,11 @@ class _OverlayBody extends StatelessWidget {
   );
 }
 
+final destructiveButton = FilledButton.styleFrom(
+  backgroundColor: const Color(0xFFDC2626),
+  foregroundColor: Colors.white,
+);
+
 /// Asks before an action. Resolves to true only for the confirm button.
 Future<bool> showConfirm(
   BuildContext context, {
@@ -119,12 +124,7 @@ Future<bool> showConfirm(
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: destructive
-                  ? FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFDC2626),
-                      foregroundColor: Colors.white,
-                    )
-                  : null,
+              style: destructive ? destructiveButton : null,
               onPressed: () => Navigator.pop(context, true),
               child: Text(confirmLabel),
             ),
@@ -180,3 +180,28 @@ void showMessage(BuildContext context, String text) =>
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(text)));
+
+/// Cancel and submit at the end of a form in an overlay.
+class FormButtons extends StatelessWidget {
+  const FormButtons({required this.label, required this.onSubmit, super.key});
+
+  final String label;
+
+  /// Null while the form cannot be sent.
+  final VoidCallback? onSubmit;
+
+  @override
+  Widget build(BuildContext context) => OverflowBar(
+    alignment: MainAxisAlignment.end,
+    overflowAlignment: OverflowBarAlignment.end,
+    spacing: AppSpacing.md,
+    overflowSpacing: AppSpacing.sm,
+    children: [
+      OutlinedButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: onSubmit, child: Text(label)),
+    ],
+  );
+}

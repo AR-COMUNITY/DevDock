@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:devdock/app/router.dart';
+import 'package:devdock/app/routes.dart';
 import 'package:devdock/app/shell/app_section.dart';
 import 'package:devdock/features/workspaces/application/workspaces_controller.dart';
 import 'package:devdock_storage/devdock_storage.dart';
@@ -54,10 +54,10 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'AR Projects');
     await tap(tester, 'Create workspace');
-    await tester.enterText(find.byType(TextField), 'personal');
+    await tester.enterText(find.byType(TextField).last, 'personal');
     await tap(tester, 'Create');
     expect(find.textContaining('already have a workspace'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Lab');
+    await tester.enterText(find.byType(TextField).last, 'Lab');
     await tap(tester, 'Create');
     expect(find.text('Lab'), findsOneWidget);
     expect(currentPath(tester), isNot(contains('demo-ws')));
