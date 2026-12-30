@@ -38,6 +38,7 @@ Akun GitHub bisa disambungkan dengan fine-grained token, repo bisa diimpor menja
 | Repo kosong | GitHub palsu | No commits yet dan No CI runs | Sama |
 | Log lewat host lain | GitHub palsu | Token tidak ikut, host tak terdaftar ditolak | `transport_test.dart`, `providers/github/test` |
 | Rahasia | Linux | Token dan tautan log tidak ada di database. Nol permintaan tulis | `github_test.dart` |
+| CI `e3bf2f9` | GitHub Actions | Check, APK, Linux dan Windows lulus. Build macOS tidak berjalan karena GitHub tidak menyediakan runner, jadi izin jaringan dan plugin baru belum terbukti di macOS | [Run](https://github.com/AR-COMUNITY/DevDock/actions/runs/52655903333) |
 | 16 golden demo | Linux | Lulus tanpa diperbarui | `golden_test.dart` |
 
 ## Verifikasi visual dan provider

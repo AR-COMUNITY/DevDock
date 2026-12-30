@@ -10,7 +10,7 @@ Paket awal berisi panduan. Ubah baris saat fase dikerjakan.
 | 03 | Data lokal dan vault | PASS | [Laporan](reports/PHASE-03.md) • [Review visual](reports/PHASE-03-VISUAL.md) • Build Windows sempat gagal di CI, lulus sejak `9af8c4d` • Vault asli diuji di Linux saja. Biometrik dan dialog berkas belum dicoba di perangkat |
 | 04 | Provider SDK dan transport | PASS | [Laporan](reports/PHASE-04.md) • [Build empat platform lulus di CI](https://github.com/AR-COMUNITY/DevDock/actions/runs/52644263700) • Diuji dengan provider palsu dan soket lokal, belum dengan provider nyata |
 | 05 | Demo multi-project lengkap | PASS | [Laporan](reports/PHASE-05.md) • [Review visual](reports/PHASE-05-VISUAL.md) • Semua data palsu • [CI](https://github.com/AR-COMUNITY/DevDock/actions/runs/52651653002): Android, Linux dan Windows lulus, macOS tidak mendapat runner • Belum dicoba di perangkat |
-| 06 | GitHub | PASS | [Laporan](reports/PHASE-06.md) • [Review visual](reports/PHASE-06-VISUAL.md) • Baca saja, diuji dengan GitHub palsu. Belum dicoba dengan akun nyata dan di perangkat |
+| 06 | GitHub | PASS | [Laporan](reports/PHASE-06.md) • [Review visual](reports/PHASE-06-VISUAL.md) • [CI](https://github.com/AR-COMUNITY/DevDock/actions/runs/52655903333): Android, Linux dan Windows lulus, build macOS belum terbukti • Baca saja, diuji dengan GitHub palsu. Belum dicoba dengan akun nyata dan di perangkat |
 | 07 | Vercel | TODO | — |
 | 08 | Cloudflare | TODO | — |
 | 09 | Supabase dan evaluasi MVP | TODO | — |
